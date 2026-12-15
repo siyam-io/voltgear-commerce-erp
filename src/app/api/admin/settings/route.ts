@@ -5,7 +5,7 @@ import { getSiteSettings } from "@/lib/settings";
 import { invalidateCache } from "@/lib/cache";
 import { logAudit } from "@/lib/audit";
 
-const VALID_GROUPS = ["branding", "payments", "auth", "contacts", "marketing", "email", "sms", "cloudinary"];
+const VALID_GROUPS = ["branding", "payments", "auth", "contacts", "marketing", "email", "sms", "cloudinary", "theme"];
 
 export async function GET() {
   const auth = await requirePermission("settings", "read");

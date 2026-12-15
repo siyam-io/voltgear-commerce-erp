@@ -16,6 +16,7 @@ import {
   Users,
   ShieldAlert,
   Settings,
+  Palette,
   UserCircle,
   Sun,
   Moon,
@@ -67,6 +68,7 @@ const NAV_GROUPS: Array<{ title: string; items: NavItem[] }> = [
     items: [
       { label: "Users", href: "/admin/users", icon: Users, module: "users" },
       { label: "Audit Logs", href: "/admin/audit-logs", icon: ShieldAlert, module: "audit_logs" },
+      { label: "Theme Studio", href: "/admin/themes", icon: Palette, module: "settings" },
       { label: "Site Settings", href: "/admin/settings", icon: Settings, module: "settings" },
     ],
   },

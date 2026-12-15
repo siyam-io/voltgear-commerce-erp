@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { CurrencyConfig, DEFAULT_CURRENCY } from "@/lib/currency";
 import { cachedQuery } from "@/lib/cache";
+import { DEFAULT_THEME_CONFIG, StorefrontThemeConfig } from "@/lib/themes";
 
 export interface BrandingSettings {
   storeName: string;
@@ -91,6 +92,7 @@ export interface AllSiteSettings {
   email: EmailSettings;
   sms: SmsSettings;
   cloudinary: CloudinarySettings;
+  theme: StorefrontThemeConfig;
 }
 
 export const DEFAULT_SETTINGS: AllSiteSettings = {
@@ -166,6 +168,7 @@ export const DEFAULT_SETTINGS: AllSiteSettings = {
     apiSecret: process.env.CLOUDINARY_API_SECRET || "",
     folder: process.env.CLOUDINARY_UPLOAD_FOLDER || "voltgear",
   },
+  theme: DEFAULT_THEME_CONFIG,
 };
 
 export async function getSiteSettings(): Promise<AllSiteSettings> {
@@ -191,6 +194,19 @@ export async function getSiteSettings(): Promise<AllSiteSettings> {
         email: { ...DEFAULT_SETTINGS.email, ...(map.get("email") as Partial<EmailSettings>) },
         sms: { ...DEFAULT_SETTINGS.sms, ...(map.get("sms") as Partial<SmsSettings>) },
         cloudinary: { ...DEFAULT_SETTINGS.cloudinary, ...(map.get("cloudinary") as Partial<CloudinarySettings>) },
+        theme: {
+          ...DEFAULT_THEME_CONFIG,
+          ...(map.get("theme") as Partial<StorefrontThemeConfig>),
+          pageOverrides: {
+            ...((map.get("theme") as Partial<StorefrontThemeConfig> | undefined)?.pageOverrides ?? {}),
+          },
+          lightOverrides: {
+            ...((map.get("theme") as Partial<StorefrontThemeConfig> | undefined)?.lightOverrides ?? {}),
+          },
+          darkOverrides: {
+            ...((map.get("theme") as Partial<StorefrontThemeConfig> | undefined)?.darkOverrides ?? {}),
+          },
+        },
       };
     } catch {
       return DEFAULT_SETTINGS;
@@ -227,6 +243,7 @@ export async function getPublicSiteConfig() {
 
     return {
       branding: settings.branding,
+      theme: settings.theme,
       contacts: settings.contacts,
       marketing: settings.marketing,
       payments: {

@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { cachedQuery } from "@/lib/cache";
 import { ProductCard, ProductCardData } from "@/components/shared/ProductCard";
 import { FlashCountdown } from "@/components/storefront/FlashCountdown";
+import { HomeHero } from "@/components/storefront/HomeHero";
 import { formatDate } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -127,78 +128,9 @@ export default async function StorefrontHomePage() {
     });
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 space-y-14">
-      {/* Architectural Hero Showcase */}
-      <section className="overflow-hidden rounded-lg border border-border bg-surface">
-        <div className="grid grid-cols-1 lg:grid-cols-12">
-          <div className="flex flex-col justify-center p-6 sm:p-10 lg:col-span-7 space-y-5">
-            <div className="inline-flex w-fit items-center gap-2 rounded-sm border border-border-strong bg-subtle px-2.5 py-1 font-mono text-[11px] uppercase tracking-wider text-secondary">
-              <Zap className="h-3.5 w-3.5 text-accent-secondary" />
-              GaN PD 3.1 • Certified Power Hardware
-            </div>
-            <h1 className="text-3xl font-bold tracking-tight text-primary sm:text-4xl lg:text-5xl leading-[1.1]">
-              Precision power delivery for modern mobile hardware.
-            </h1>
-            <p className="max-w-xl text-sm leading-relaxed text-secondary">
-              Authentic GaN wall chargers, 140W laptop power banks, E-Marker braided USB-C cables,
-              and ANC wireless audio — every unit serial-verified with official replacement warranty.
-            </p>
-            <div className="flex flex-wrap items-center gap-3 pt-1">
-              <Link
-                href="/products"
-                className="inline-flex h-10 items-center gap-2 rounded-md bg-accent px-5 text-sm font-medium text-accent-foreground hover:bg-accent-hover transition-colors"
-              >
-                Explore Hardware
-                <ArrowRight className="h-4 w-4" />
-              </Link>
-              <Link
-                href="/flash-sale"
-                className="inline-flex h-10 items-center gap-2 rounded-md border border-border-strong bg-surface px-5 text-sm font-medium text-primary hover:bg-subtle transition-colors"
-              >
-                View Flash Sale
-              </Link>
-              <Link
-                href="/track-order"
-                className="inline-flex h-10 items-center px-3 text-xs font-medium text-secondary hover:text-primary"
-              >
-                Track Existing Order
-              </Link>
-            </div>
-          </div>
-
-          <div className="border-t border-border bg-subtle/40 p-6 lg:col-span-5 lg:border-l lg:border-t-0 flex flex-col justify-between gap-4">
-            <div className="grid grid-cols-2 gap-3">
-              {[
-                { spec: "140W", label: "Max USB-C PD 3.1 Output" },
-                { spec: "100%", label: "Factory Sealed Authenticity" },
-                { spec: "18 Mo", label: "Official Replacement Cover" },
-                { spec: "24 Hr", label: "Dhaka Express Dispatch" },
-              ].map((m) => (
-                <div key={m.label} className="rounded-md border border-border bg-surface p-3.5">
-                  <div className="font-mono text-xl font-bold text-primary tabular-nums">{m.spec}</div>
-                  <div className="mt-1 text-[11px] text-muted">{m.label}</div>
-                </div>
-              ))}
-            </div>
-            <div className="rounded-md border border-border bg-surface p-4 flex items-center justify-between">
-              <div>
-                <div className="font-mono text-[10px] uppercase tracking-wider text-muted">
-                  Featured Flagship
-                </div>
-                <div className="text-sm font-semibold text-primary">
-                  Anker 737 PowerCore 24K 140W
-                </div>
-              </div>
-              <Link
-                href="/products/anker-737-powercore-24k-140w"
-                className="rounded-md border border-border-strong px-3 py-1.5 text-xs font-medium text-primary hover:bg-subtle"
-              >
-                Inspect
-              </Link>
-            </div>
-          </div>
-        </div>
-      </section>
+    <div className="mx-auto max-w-7xl px-4 py-10 space-y-20">
+      {/* Dynamic Theme-Aware Hero Showcase */}
+      <HomeHero />
 
       {/* Featured Categories */}
       <section className="space-y-4">

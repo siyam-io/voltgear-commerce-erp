@@ -3,6 +3,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { CurrencyConfig, DEFAULT_CURRENCY, formatCurrency } from "@/lib/currency";
 import type { BrandingSettings, ContactSettings, MarketingSettings } from "@/lib/settings";
+import { DEFAULT_THEME_CONFIG, StorefrontThemeConfig } from "@/lib/themes";
 
 export interface CartItem {
   productId: string;
@@ -20,6 +21,7 @@ export interface CartItem {
 
 export interface PublicSiteConfigClient {
   branding: BrandingSettings;
+  theme?: StorefrontThemeConfig;
   contacts: ContactSettings;
   marketing: MarketingSettings;
   payments: {
@@ -54,6 +56,8 @@ interface SiteContextValue {
   toggleTheme: () => void;
   refreshConfig: () => Promise<void>;
   applyBrandingLive: (branding: BrandingSettings) => void;
+  storefrontTheme: StorefrontThemeConfig;
+  applyThemeLive: (themeConfig: StorefrontThemeConfig) => void;
   cart: CartItem[];
   cartCount: number;
   cartSubtotal: number;
@@ -164,6 +168,12 @@ export function SiteProvider({
     setConfig((prev) => ({ ...prev, branding }));
   }, []);
 
+  const applyThemeLive = useCallback((themeConfig: StorefrontThemeConfig) => {
+    setConfig((prev) => ({ ...prev, theme: themeConfig }));
+  }, []);
+
+  const storefrontTheme = config.theme ?? DEFAULT_THEME_CONFIG;
+
   const addToCart = useCallback((item: Omit<CartItem, "quantity">, qty = 1) => {
     setCart((prev) => {
       const existing = prev.find((i) => i.variantId === item.variantId);
@@ -236,6 +246,8 @@ export function SiteProvider({
         toggleTheme,
         refreshConfig,
         applyBrandingLive,
+        storefrontTheme,
+        applyThemeLive,
         cart,
         cartCount,
         cartSubtotal,

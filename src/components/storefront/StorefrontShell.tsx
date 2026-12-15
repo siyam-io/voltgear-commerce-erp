@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   Search,
   ShoppingBag,
@@ -25,6 +25,12 @@ import { useSite } from "@/components/shared/SiteProvider";
 import { BrandLogo } from "@/components/shared/BrandLogo";
 import { CurrencyDisplay } from "@/components/shared/CurrencyDisplay";
 import { Drawer, Button } from "@/components/ui";
+import {
+  THEME_PRESETS,
+  paletteToCssVars,
+  resolvePaletteForMode,
+  resolveThemeIdForPath,
+} from "@/lib/themes";
 
 interface SearchHit {
   id: string;
@@ -55,10 +61,12 @@ export function StorefrontShell({
   children: React.ReactNode;
 }) {
   const router = useRouter();
+  const pathname = usePathname();
   const {
     config,
     theme,
     toggleTheme,
+    storefrontTheme,
     cart,
     cartCount,
     cartSubtotal,
@@ -69,11 +77,29 @@ export function StorefrontShell({
   } = useSite();
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResults, setSearchResults] = useState<SearchHit[]>([]);
   const [searchFocused, setSearchFocused] = useState(false);
   const [authUser, setAuthUser] = useState<ShellAuthUser | null>(initialUser);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
+
+  // Resolve active Storefront theme (supports global + per-page theme overrides!)
+  const activeThemeId = useMemo(
+    () => resolveThemeIdForPath(storefrontTheme, pathname || "/"),
+    [storefrontTheme, pathname]
+  );
+  const activePreset = THEME_PRESETS[activeThemeId] ?? THEME_PRESETS["studio-minimal"];
+  const activePalette = useMemo(
+    () => resolvePaletteForMode(storefrontTheme, activeThemeId, theme),
+    [storefrontTheme, activeThemeId, theme]
+  );
+  const themeStyleVars = useMemo(
+    () => paletteToCssVars(activePalette, activePreset) as React.CSSProperties,
+    [activePalette, activePreset]
+  );
+  const effectiveRadius = storefrontTheme.radiusPreset || activePreset.defaultRadius;
+  const headerStyle = storefrontTheme.headerStyle || activePreset.defaultHeaderStyle;
 
   const syncAuthUser = useCallback(async () => {
     try {
@@ -132,39 +158,114 @@ export function StorefrontShell({
     e.preventDefault();
     if (!searchQuery.trim()) return;
     setSearchFocused(false);
+    setSearchOpen(false);
     router.push(`/products?q=${encodeURIComponent(searchQuery.trim())}`);
   };
 
-  return (
-    <div className="flex min-h-screen flex-col bg-canvas">
-      {/* Announcement Bar */}
-      <div className="border-b border-border bg-accent text-accent-foreground">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-1.5 text-[11px] font-medium">
-          <div className="flex items-center gap-2 truncate">
-            <Truck className="h-3.5 w-3.5 shrink-0" />
-            <span className="truncate">
-              {activeFlashTitle
-                ? `${activeFlashTitle} — Live Now`
-                : `Official Warranty Hardware • Free Inside Dhaka Delivery Over 5,000 ${config.branding.currency.code}`}
-            </span>
+  const renderUserControl = () =>
+    authUser ? (
+      <div className="relative">
+        <button
+          type="button"
+          onClick={() => setUserMenuOpen((v) => !v)}
+          className="inline-flex h-9 items-center gap-2 rounded-full border border-border bg-surface px-2.5 text-xs font-medium text-primary hover:bg-subtle transition-colors"
+        >
+          {authUser.avatar ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={authUser.avatar}
+              alt={authUser.name}
+              className="h-5 w-5 rounded-full object-cover"
+            />
+          ) : (
+            <User className="h-4 w-4 text-secondary" />
+          )}
+          <span className="hidden max-w-[96px] truncate sm:inline">{authUser.name}</span>
+          <ChevronDown className="h-3.5 w-3.5 text-muted" />
+        </button>
+        {userMenuOpen && (
+          <div className="absolute right-0 top-11 z-50 w-52 overflow-hidden rounded-lg border border-border-strong bg-surface py-1 shadow-md text-xs">
+            <div className="border-b border-border px-3.5 py-2.5">
+              <div className="font-semibold text-primary truncate">{authUser.name}</div>
+              <div className="text-[11px] text-muted truncate">{authUser.email}</div>
+            </div>
+            <Link
+              href="/account"
+              onClick={() => setUserMenuOpen(false)}
+              className="flex items-center gap-2 px-3.5 py-2 text-secondary hover:bg-subtle hover:text-primary"
+            >
+              <Package className="h-3.5 w-3.5" />
+              Orders &amp; Profile
+            </Link>
+            {authUser.isAdmin && (
+              <Link
+                href="/admin"
+                onClick={() => setUserMenuOpen(false)}
+                className="flex items-center gap-2 px-3.5 py-2 text-secondary hover:bg-subtle hover:text-primary"
+              >
+                <ShieldCheck className="h-3.5 w-3.5" />
+                Admin Console
+              </Link>
+            )}
+            <button
+              type="button"
+              onClick={handleSignOut}
+              className="flex w-full items-center gap-2 border-t border-border px-3.5 py-2 text-status-danger hover:bg-status-danger-bg"
+            >
+              <LogOut className="h-3.5 w-3.5" />
+              Sign Out
+            </button>
           </div>
-          <div className="hidden items-center gap-4 sm:flex shrink-0">
-            <Link href="/flash-sale" className="hover:underline">
-              Flash Deals
-            </Link>
-            <Link href="/track-order" className="hover:underline">
-              Track Order
-            </Link>
-            <Link href="/admin" className="hover:underline opacity-85">
-              Admin Console
-            </Link>
+        )}
+      </div>
+    ) : (
+      <Link
+        href="/login"
+        className="inline-flex h-9 items-center gap-1.5 rounded-full border border-border bg-surface px-3.5 text-xs font-medium text-secondary hover:bg-subtle hover:text-primary transition-colors"
+      >
+        <User className="h-3.5 w-3.5" />
+        <span className="hidden sm:inline">Sign In</span>
+      </Link>
+    );
+
+  return (
+    <div
+      style={themeStyleVars}
+      data-radius={effectiveRadius}
+      data-sf-theme={activeThemeId}
+      className="flex min-h-screen flex-col bg-canvas text-primary transition-colors duration-200"
+    >
+      {/* Subtle Top Utility Strip (only in classic-two-row mode) */}
+      {headerStyle === "classic-two-row" && (
+        <div className="border-b border-border bg-accent text-accent-foreground">
+          <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-1.5 text-[11px] font-medium">
+            <div className="flex items-center gap-2 truncate">
+              <Truck className="h-3.5 w-3.5 shrink-0" />
+              <span className="truncate">
+                {activeFlashTitle
+                  ? `${activeFlashTitle} — Live Now`
+                  : `Official Warranty Hardware • Free Inside Dhaka Delivery Over 5,000 ${config.branding.currency.code}`}
+              </span>
+            </div>
+            <div className="hidden items-center gap-4 sm:flex shrink-0">
+              <Link href="/flash-sale" className="hover:underline">
+                Flash Deals
+              </Link>
+              <Link href="/track-order" className="hover:underline">
+                Track Order
+              </Link>
+              <Link href="/admin" className="hover:underline opacity-85">
+                Admin Console
+              </Link>
+            </div>
           </div>
         </div>
-      </div>
+      )}
 
-      {/* Sticky Header */}
-      <header className="sticky top-0 z-40 border-b border-border bg-surface/95 backdrop-blur-sm">
+      {/* Sticky Header — Adapts cleanly to headerStyle */}
+      <header className="sticky top-0 z-40 border-b border-border/80 bg-surface/85 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4">
+          {/* Left: Mobile Menu + Brand (or Nav in centered-editorial) */}
           <div className="flex items-center gap-3">
             <button
               type="button"
@@ -174,158 +275,184 @@ export function StorefrontShell({
             >
               {mobileMenuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
             </button>
+            {headerStyle !== "centered-editorial" ? (
+              <Link href="/" className="flex items-center">
+                <BrandLogo size="md" />
+              </Link>
+            ) : (
+              <nav className="hidden lg:flex items-center gap-6 text-xs font-medium text-secondary">
+                <Link href="/products" className="hover:text-primary">Shop</Link>
+                <Link href="/categories" className="hover:text-primary">Categories</Link>
+                <Link href="/flash-sale" className="text-accent-secondary font-medium">Flash Drop</Link>
+                <Link href="/blog" className="hover:text-primary">Journal</Link>
+              </nav>
+            )}
+          </div>
+
+          {/* Center: Clean Nav (minimal-glass), Centered Brand (centered-editorial), or Search Bar (classic-two-row) */}
+          {headerStyle === "minimal-glass" && (
+            <nav className="hidden lg:flex items-center gap-7 text-[13px] font-medium text-secondary">
+              <Link href="/products" className="hover:text-primary transition-colors">Store</Link>
+              <Link href="/categories" className="hover:text-primary transition-colors">Categories</Link>
+              {categories.slice(0, 3).map((cat) => (
+                <Link
+                  key={cat.id}
+                  href={`/categories/${cat.slug}`}
+                  className="hover:text-primary transition-colors"
+                >
+                  {cat.name}
+                </Link>
+              ))}
+              <Link href="/flash-sale" className="text-accent-secondary font-medium hover:opacity-80">
+                Flash Sale
+              </Link>
+              <Link href="/blog" className="hover:text-primary transition-colors">Guides</Link>
+              <Link href="/track-order" className="hover:text-primary transition-colors">Track</Link>
+            </nav>
+          )}
+
+          {headerStyle === "centered-editorial" && (
             <Link href="/" className="flex items-center">
               <BrandLogo size="md" />
             </Link>
-          </div>
+          )}
 
-          {/* Live Instant Search */}
-          <div className="relative hidden flex-1 max-w-md md:block">
-            <form onSubmit={handleSearchSubmit}>
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                onFocus={() => setSearchFocused(true)}
-                onBlur={() => setTimeout(() => setSearchFocused(false), 180)}
-                placeholder="Search GaN chargers, 100W cables, Anker, SKU..."
-                className="h-9 w-full rounded-md border border-border-strong bg-canvas pl-9 pr-3 text-xs text-primary placeholder:text-muted focus:border-accent focus:outline-none"
-              />
-            </form>
-            {searchFocused && searchResults.length > 0 && (
-              <div className="absolute left-0 right-0 top-11 z-50 overflow-hidden rounded-md border border-border-strong bg-surface shadow-md divide-y divide-border">
-                {searchResults.map((hit) => (
-                  <Link
-                    key={hit.id}
-                    href={`/products/${hit.slug}`}
-                    className="flex items-center justify-between gap-3 px-3 py-2.5 hover:bg-subtle"
-                  >
-                    <div className="min-w-0">
-                      <div className="truncate text-xs font-medium text-primary">{hit.title}</div>
-                      <div className="text-[10px] text-muted">{hit.categoryName}</div>
-                    </div>
-                    <span className="text-xs font-semibold text-primary shrink-0">
-                      <CurrencyDisplay amount={hit.basePrice} />
-                    </span>
-                  </Link>
-                ))}
-              </div>
+          {headerStyle === "classic-two-row" && (
+            <div className="relative hidden flex-1 max-w-md md:block">
+              <form onSubmit={handleSearchSubmit}>
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  onFocus={() => setSearchFocused(true)}
+                  onBlur={() => setTimeout(() => setSearchFocused(false), 180)}
+                  placeholder="Search GaN chargers, 100W cables, Anker, SKU..."
+                  className="h-9 w-full rounded-md border border-border-strong bg-canvas pl-9 pr-3 text-xs text-primary placeholder:text-muted focus:border-accent focus:outline-none"
+                />
+              </form>
+              {searchFocused && searchResults.length > 0 && (
+                <div className="absolute left-0 right-0 top-11 z-50 overflow-hidden rounded-lg border border-border-strong bg-surface shadow-md divide-y divide-border">
+                  {searchResults.map((hit) => (
+                    <Link
+                      key={hit.id}
+                      href={`/products/${hit.slug}`}
+                      className="flex items-center justify-between gap-3 px-3.5 py-2.5 hover:bg-subtle"
+                    >
+                      <div className="min-w-0">
+                        <div className="truncate text-xs font-medium text-primary">{hit.title}</div>
+                        <div className="text-[10px] text-muted">{hit.categoryName}</div>
+                      </div>
+                      <span className="text-xs font-semibold text-primary shrink-0">
+                        <CurrencyDisplay amount={hit.basePrice} />
+                      </span>
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Right Utility Controls */}
+          <div className="flex items-center gap-2">
+            {headerStyle !== "classic-two-row" && (
+              <button
+                type="button"
+                onClick={() => setSearchOpen((v) => !v)}
+                className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-border bg-surface text-secondary hover:bg-subtle hover:text-primary transition-colors"
+                aria-label="Search catalog"
+              >
+                <Search className="h-4 w-4" />
+              </button>
             )}
-          </div>
-
-          {/* Utility Icons */}
-          <div className="flex items-center gap-1.5">
             <button
               type="button"
               onClick={toggleTheme}
-              className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-border bg-surface text-secondary hover:bg-subtle hover:text-primary"
-              aria-label="Toggle theme"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-border bg-surface text-secondary hover:bg-subtle hover:text-primary transition-colors"
+              aria-label="Toggle color mode"
             >
               {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
             </button>
-            {authUser ? (
-              <div className="relative">
-                <button
-                  type="button"
-                  onClick={() => setUserMenuOpen((v) => !v)}
-                  className="inline-flex h-9 items-center gap-2 rounded-md border border-border bg-surface px-2.5 text-xs font-medium text-primary hover:bg-subtle"
-                >
-                  {authUser.avatar ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={authUser.avatar}
-                      alt={authUser.name}
-                      className="h-5 w-5 rounded-full object-cover"
-                    />
-                  ) : (
-                    <User className="h-4 w-4 text-secondary" />
-                  )}
-                  <span className="hidden max-w-[100px] truncate sm:inline">{authUser.name}</span>
-                  <ChevronDown className="h-3.5 w-3.5 text-muted" />
-                </button>
-                {userMenuOpen && (
-                  <div className="absolute right-0 top-11 z-50 w-48 overflow-hidden rounded-md border border-border-strong bg-surface py-1 shadow-md text-xs">
-                    <div className="border-b border-border px-3 py-2">
-                      <div className="font-semibold text-primary truncate">{authUser.name}</div>
-                      <div className="text-[11px] text-muted truncate">{authUser.email}</div>
-                    </div>
-                    <Link
-                      href="/account"
-                      onClick={() => setUserMenuOpen(false)}
-                      className="flex items-center gap-2 px-3 py-2 text-secondary hover:bg-subtle hover:text-primary"
-                    >
-                      <Package className="h-3.5 w-3.5" />
-                      Orders & Profile
-                    </Link>
-                    {authUser.isAdmin && (
-                      <Link
-                        href="/admin"
-                        onClick={() => setUserMenuOpen(false)}
-                        className="flex items-center gap-2 px-3 py-2 text-secondary hover:bg-subtle hover:text-primary"
-                      >
-                        <ShieldCheck className="h-3.5 w-3.5" />
-                        Admin Console
-                      </Link>
-                    )}
-                    <button
-                      type="button"
-                      onClick={handleSignOut}
-                      className="flex w-full items-center gap-2 border-t border-border px-3 py-2 text-status-danger hover:bg-status-danger-bg"
-                    >
-                      <LogOut className="h-3.5 w-3.5" />
-                      Sign Out
-                    </button>
-                  </div>
-                )}
-              </div>
-            ) : (
-              <Link
-                href="/login"
-                className="inline-flex h-9 items-center gap-1.5 rounded-md border border-border bg-surface px-3 text-xs font-medium text-secondary hover:bg-subtle hover:text-primary"
-              >
-                <User className="h-4 w-4" />
-                <span className="hidden sm:inline">Sign In</span>
-              </Link>
-            )}
+            {renderUserControl()}
             <button
               type="button"
               onClick={() => setCartOpen(true)}
-              className="relative inline-flex h-9 items-center gap-2 rounded-md border border-border-strong bg-accent px-3 text-xs font-medium text-accent-foreground hover:bg-accent-hover"
+              className="relative inline-flex h-9 items-center gap-2 rounded-full bg-accent px-3.5 text-xs font-medium text-accent-foreground hover:bg-accent-hover transition-colors"
             >
-              <ShoppingBag className="h-4 w-4" />
+              <ShoppingBag className="h-3.5 w-3.5" />
               <span className="hidden sm:inline">Bag</span>
-              <span className="font-mono tabular-nums">({cartCount})</span>
+              <span className="font-mono tabular-nums">{cartCount}</span>
             </button>
           </div>
         </div>
 
-        {/* Category Navigation Bar */}
-        <nav className="hidden border-t border-border bg-surface lg:block">
-          <div className="mx-auto flex max-w-7xl items-center gap-6 px-4 py-2 text-xs font-medium text-secondary">
-            <Link href="/products" className="text-primary font-semibold hover:underline">
-              All Products
-            </Link>
-            <Link href="/categories" className="hover:text-primary">
-              Categories
-            </Link>
-            {categories.slice(0, 6).map((cat) => (
-              <Link
-                key={cat.id}
-                href={`/categories/${cat.slug}`}
-                className="hover:text-primary transition-colors"
-              >
-                {cat.name}
-              </Link>
-            ))}
-            <Link href="/flash-sale" className="ml-auto font-semibold text-accent-secondary hover:underline">
-              Flash Sale
-            </Link>
-            <Link href="/blog" className="hover:text-primary">
-              Guides & Blog
-            </Link>
+        {/* Slide-down clean Search Bar for minimal-glass & centered-editorial */}
+        {searchOpen && headerStyle !== "classic-two-row" && (
+          <div className="border-t border-border bg-surface px-4 py-3">
+            <div className="relative mx-auto max-w-2xl">
+              <form onSubmit={handleSearchSubmit}>
+                <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
+                <input
+                  autoFocus
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search chargers, power banks, earbuds, or SKU..."
+                  className="h-10 w-full rounded-full border border-border-strong bg-canvas pl-10 pr-4 text-sm text-primary placeholder:text-muted focus:border-accent focus:outline-none"
+                />
+              </form>
+              {searchResults.length > 0 && (
+                <div className="mt-2 overflow-hidden rounded-lg border border-border bg-surface divide-y divide-border shadow-md">
+                  {searchResults.map((hit) => (
+                    <Link
+                      key={hit.id}
+                      href={`/products/${hit.slug}`}
+                      onClick={() => setSearchOpen(false)}
+                      className="flex items-center justify-between gap-3 px-4 py-2.5 hover:bg-subtle"
+                    >
+                      <div className="min-w-0">
+                        <div className="truncate text-xs font-medium text-primary">{hit.title}</div>
+                        <div className="text-[11px] text-muted">{hit.categoryName}</div>
+                      </div>
+                      <span className="text-xs font-semibold text-primary shrink-0">
+                        <CurrencyDisplay amount={hit.basePrice} />
+                      </span>
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
-        </nav>
+        )}
+
+        {/* Second-Row Category Navigation (only for classic-two-row) */}
+        {headerStyle === "classic-two-row" && (
+          <nav className="hidden border-t border-border bg-surface lg:block">
+            <div className="mx-auto flex max-w-7xl items-center gap-6 px-4 py-2 text-xs font-medium text-secondary">
+              <Link href="/products" className="text-primary font-semibold hover:underline">
+                All Products
+              </Link>
+              <Link href="/categories" className="hover:text-primary">
+                Categories
+              </Link>
+              {categories.slice(0, 6).map((cat) => (
+                <Link
+                  key={cat.id}
+                  href={`/categories/${cat.slug}`}
+                  className="hover:text-primary transition-colors"
+                >
+                  {cat.name}
+                </Link>
+              ))}
+              <Link href="/flash-sale" className="ml-auto font-semibold text-accent-secondary hover:underline">
+                Flash Sale
+              </Link>
+              <Link href="/blog" className="hover:text-primary">
+                Guides &amp; Blog
+              </Link>
+            </div>
+          </nav>
+        )}
 
         {/* Mobile Drawer Nav */}
         {mobileMenuOpen && (
@@ -372,18 +499,18 @@ export function StorefrontShell({
       {/* Page Body */}
       <main className="flex-1">{children}</main>
 
-      {/* Dynamic Footer */}
-      <footer className="mt-16 border-t border-border bg-surface">
-        <div className="mx-auto grid max-w-7xl grid-cols-1 gap-8 px-4 py-12 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="space-y-2.5">
+      {/* Refined Editorial Footer */}
+      <footer className="mt-20 border-t border-border bg-surface">
+        <div className="mx-auto grid max-w-7xl grid-cols-1 gap-10 px-4 py-14 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="space-y-3">
             <BrandLogo size="sm" />
             <p className="text-xs leading-relaxed text-muted">{config.branding.tagline}</p>
             <p className="text-xs text-secondary">{config.contacts.address}</p>
           </div>
 
-          <div className="space-y-2">
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-primary">Catalog</h3>
-            <ul className="space-y-1.5 text-xs text-secondary">
+          <div className="space-y-2.5">
+            <h3 className="text-[11px] font-semibold uppercase tracking-widest text-primary">Catalog</h3>
+            <ul className="space-y-2 text-xs text-secondary">
               <li><Link href="/products" className="hover:text-primary">All Accessories</Link></li>
               <li><Link href="/categories" className="hover:text-primary">Categories Directory</Link></li>
               <li><Link href="/flash-sale" className="hover:text-primary">Flash Sale Drops</Link></li>
@@ -391,18 +518,18 @@ export function StorefrontShell({
             </ul>
           </div>
 
-          <div className="space-y-2">
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-primary">Customer Care</h3>
-            <ul className="space-y-1.5 text-xs text-secondary">
+          <div className="space-y-2.5">
+            <h3 className="text-[11px] font-semibold uppercase tracking-widest text-primary">Support</h3>
+            <ul className="space-y-2 text-xs text-secondary">
               <li><Link href="/track-order" className="hover:text-primary">Track Your Order</Link></li>
               <li><Link href="/account" className="hover:text-primary">My Account</Link></li>
-              <li><Link href="/login" className="hover:text-primary">Sign In / Staff Login</Link></li>
+              <li><Link href="/admin" className="hover:text-primary">Admin Console</Link></li>
               <li className="text-muted">{config.contacts.businessHours}</li>
             </ul>
           </div>
 
-          <div className="space-y-2">
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-primary">Contact & Social</h3>
+          <div className="space-y-2.5">
+            <h3 className="text-[11px] font-semibold uppercase tracking-widest text-primary">Contact</h3>
             <div className="space-y-1 text-xs text-secondary">
               <div>{config.contacts.phone}</div>
               <div>{config.contacts.supportEmail}</div>
@@ -415,7 +542,7 @@ export function StorefrontShell({
                     href={s.url}
                     target="_blank"
                     rel="noreferrer"
-                    className="rounded-sm border border-border px-2 py-1 text-[11px] text-secondary hover:border-border-strong hover:text-primary"
+                    className="rounded-full border border-border px-3 py-1 text-[11px] text-secondary hover:border-border-strong hover:text-primary transition-colors"
                   >
                     {s.platform}
                   </a>
@@ -424,8 +551,8 @@ export function StorefrontShell({
             )}
           </div>
         </div>
-        <div className="border-t border-border py-4 text-center text-[11px] text-muted">
-          © {new Date().getFullYear()} {config.branding.storeName}. Certified Hardware & Official Warranty Support.
+        <div className="border-t border-border py-5 text-center text-[11px] text-muted">
+          © {new Date().getFullYear()} {config.branding.storeName}. Certified Mobile Hardware &amp; Official Warranty.
         </div>
       </footer>
 
@@ -444,7 +571,7 @@ export function StorefrontShell({
               </div>
               <p className="flex items-center gap-1.5 text-[11px] text-muted">
                 <ShieldCheck className="h-3.5 w-3.5" />
-                Shipping & coupon codes calculated at checkout.
+                Shipping &amp; coupon codes calculated at checkout.
               </p>
               <Link href="/checkout" onClick={() => setCartOpen(false)} className="block">
                 <Button className="w-full" size="lg">
@@ -470,7 +597,7 @@ export function StorefrontShell({
                 <img
                   src={item.image || `/api/placeholder?title=${encodeURIComponent(item.title)}`}
                   alt={item.title}
-                  className="h-16 w-16 shrink-0 rounded-sm border border-border object-cover bg-subtle"
+                  className="h-16 w-16 shrink-0 rounded-md border border-border object-cover bg-subtle"
                 />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-start justify-between gap-2">
