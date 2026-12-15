@@ -2,12 +2,11 @@
 
 import React, { Suspense, useState } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { Button, Input, useToast } from "@/components/ui";
 import { BrandLogo } from "@/components/shared/BrandLogo";
 
 function LoginFormInner() {
-  const router = useRouter();
   const sp = useSearchParams();
   const { toast } = useToast();
   const redirect = sp.get("redirect");
@@ -30,14 +29,8 @@ function LoginFormInner() {
 
       toast({ type: "success", title: `Welcome back, ${data.user.name}` });
       window.dispatchEvent(new Event("voltgear-auth-changed"));
-      if (redirect) {
-        router.push(redirect);
-      } else if (data.user.isAdmin) {
-        router.push("/admin");
-      } else {
-        router.push("/account");
-      }
-      router.refresh();
+      const target = redirect && redirect.startsWith("/") ? redirect : "/";
+      window.location.assign(target);
     } catch (err) {
       toast({
         type: "error",

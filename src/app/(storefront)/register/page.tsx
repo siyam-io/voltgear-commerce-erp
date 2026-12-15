@@ -2,12 +2,10 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { Button, Input, useToast } from "@/components/ui";
 import { BrandLogo } from "@/components/shared/BrandLogo";
 
 export default function RegisterPage() {
-  const router = useRouter();
   const { toast } = useToast();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -28,8 +26,7 @@ export default function RegisterPage() {
       if (!res.ok) throw new Error(data.error || "Registration failed");
       toast({ type: "success", title: "Account created" });
       window.dispatchEvent(new Event("voltgear-auth-changed"));
-      router.push("/account");
-      router.refresh();
+      window.location.assign("/");
     } catch (err) {
       toast({
         type: "error",
