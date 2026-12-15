@@ -1,9 +1,9 @@
 export type StorefrontThemeId =
-  | "studio-minimal"
-  | "flagship-hardware"
-  | "editorial-luxury"
-  | "swiss-industrial"
-  | "commerce-pro";
+  | "stormy-morning"
+  | "blue-eclipse"
+  | "lush-forest"
+  | "chocolate-truffle"
+  | "chili-spice";
 
 export type HeroLayoutStyle =
   | "apple-editorial"
@@ -40,6 +40,7 @@ export interface ThemePresetDefinition {
   name: string;
   tagline: string;
   inspiration: string;
+  swatches: [string, string, string, string];
   defaultHeroStyle: HeroLayoutStyle;
   defaultHeaderStyle: HeaderLayoutStyle;
   defaultCardStyle: ProductCardLayoutStyle;
@@ -64,66 +65,67 @@ export interface StorefrontThemeConfig {
 }
 
 /**
- * 5 Designer-Crafted Storefront Themes — Zero AI Slop.
- * Every palette is engineered for perceptual contrast (WCAG AA/AAA),
- * harmonious neutral undertones, and restrained luxury accents.
+ * 5 Designer-Curated Monochrome & Analogous Palettes
+ * Calibrated for WCAG AA/AAA readability in both Light and Dark modes.
  */
 export const THEME_PRESETS: Record<StorefrontThemeId, ThemePresetDefinition> = {
-  "studio-minimal": {
-    id: "studio-minimal",
-    name: "Studio Minimal",
-    tagline: "Ultra-clean gallery white & warm graphite with museum-grade whitespace.",
-    inspiration: "Apple Store & Nothing Tech",
+  "stormy-morning": {
+    id: "stormy-morning",
+    name: "Stormy Morning",
+    tagline: "Calm steel blue-gray & misty sky tones for trustworthy, Nordic hardware elegance.",
+    inspiration: "Nordic Studio & Apple",
+    swatches: ["#6A89A7", "#BDDDFC", "#88BDF2", "#384959"],
     defaultHeroStyle: "apple-editorial",
     defaultHeaderStyle: "minimal-glass",
     defaultCardStyle: "studio-clean",
     defaultDensity: "spacious",
     defaultRadius: "rounded",
-    fontDisplay: '"Plus Jakarta Sans", "Inter", -apple-system, sans-serif',
-    fontBody: '"Inter", -apple-system, BlinkMacSystemFont, sans-serif',
+    fontDisplay: '"Plus Jakarta Sans", "Inter", sans-serif',
+    fontBody: '"Inter", -apple-system, sans-serif',
     light: {
-      bgCanvas: "#FBFBFD",
+      bgCanvas: "#F7FAFC",
       bgSurface: "#FFFFFF",
-      bgSubtle: "#F2F3F5",
+      bgSubtle: "#EDF4FA",
       bgElevated: "#FFFFFF",
-      textPrimary: "#111214",
-      textSecondary: "#4B4F58",
-      textMuted: "#767B86",
-      borderDefault: "#E8E9ED",
-      borderStrong: "#D4D6DD",
-      accentPrimary: "#111214",
-      accentPrimaryHover: "#2A2C32",
-      accentSecondary: "#D9480F",
+      textPrimary: "#1E2B37",
+      textSecondary: "#384959",
+      textMuted: "#6A89A7",
+      borderDefault: "#DCE7F2",
+      borderStrong: "#B8CEE2",
+      accentPrimary: "#384959",
+      accentPrimaryHover: "#283644",
+      accentSecondary: "#4B86C4",
       accentForeground: "#FFFFFF",
-      statusSuccess: "#18794E",
-      statusWarning: "#AD5700",
-      statusDanger: "#C62828",
+      statusSuccess: "#1F7A53",
+      statusWarning: "#B4690E",
+      statusDanger: "#C23B3B",
     },
     dark: {
-      bgCanvas: "#0E0F12",
-      bgSurface: "#16171C",
-      bgSubtle: "#1F2128",
-      bgElevated: "#252830",
-      textPrimary: "#F3F4F6",
-      textSecondary: "#A8ADB8",
-      textMuted: "#787E8C",
-      borderDefault: "#242730",
-      borderStrong: "#353946",
-      accentPrimary: "#F3F4F6",
-      accentPrimaryHover: "#FFFFFF",
-      accentSecondary: "#FF6B35",
-      accentForeground: "#0E0F12",
-      statusSuccess: "#3DD68C",
-      statusWarning: "#F5A623",
-      statusDanger: "#F2555A",
+      bgCanvas: "#0F161E",
+      bgSurface: "#17212C",
+      bgSubtle: "#1F2D3B",
+      bgElevated: "#263647",
+      textPrimary: "#EDF5FC",
+      textSecondary: "#BDDDFC",
+      textMuted: "#7FA0BE",
+      borderDefault: "#243444",
+      borderStrong: "#354B61",
+      accentPrimary: "#88BDF2",
+      accentPrimaryHover: "#BDDDFC",
+      accentSecondary: "#6A89A7",
+      accentForeground: "#0F161E",
+      statusSuccess: "#4ADE80",
+      statusWarning: "#FBBF24",
+      statusDanger: "#F87171",
     },
   },
 
-  "flagship-hardware": {
-    id: "flagship-hardware",
-    name: "Flagship Hardware",
-    tagline: "Warm stone surfaces, technical spec precision, and tactile engineering.",
-    inspiration: "Peak Design & Anker Prime",
+  "blue-eclipse": {
+    id: "blue-eclipse",
+    name: "Blue Eclipse",
+    tagline: "Midnight indigo depth & muted periwinkle accents built for sleek executive storefronts.",
+    inspiration: "Midnight Luxury Tech",
+    swatches: ["#272757", "#8686AC", "#505081", "#0F0E47"],
     defaultHeroStyle: "split-telemetry",
     defaultHeaderStyle: "classic-two-row",
     defaultCardStyle: "spec-bordered",
@@ -132,48 +134,49 @@ export const THEME_PRESETS: Record<StorefrontThemeId, ThemePresetDefinition> = {
     fontDisplay: '"Space Grotesk", "Inter", sans-serif',
     fontBody: '"Inter", -apple-system, sans-serif',
     light: {
-      bgCanvas: "#F5F4F0",
+      bgCanvas: "#F6F6FB",
       bgSurface: "#FFFFFF",
-      bgSubtle: "#EBE9E3",
+      bgSubtle: "#ECECF6",
       bgElevated: "#FFFFFF",
-      textPrimary: "#181816",
-      textSecondary: "#4F4D47",
-      textMuted: "#7A776F",
-      borderDefault: "#E2DFD7",
-      borderStrong: "#CCC8BC",
-      accentPrimary: "#1C1B18",
-      accentPrimaryHover: "#33312C",
-      accentSecondary: "#C84B24",
-      accentForeground: "#FAF9F6",
-      statusSuccess: "#1E7A4C",
-      statusWarning: "#B45309",
-      statusDanger: "#B8292F",
+      textPrimary: "#0F0E47",
+      textSecondary: "#272757",
+      textMuted: "#6C6C96",
+      borderDefault: "#DDDDE9",
+      borderStrong: "#BEBED6",
+      accentPrimary: "#272757",
+      accentPrimaryHover: "#0F0E47",
+      accentSecondary: "#505081",
+      accentForeground: "#FFFFFF",
+      statusSuccess: "#1E7A56",
+      statusWarning: "#B36A15",
+      statusDanger: "#C43C4B",
     },
     dark: {
-      bgCanvas: "#141413",
-      bgSurface: "#1C1C1A",
-      bgSubtle: "#252422",
-      bgElevated: "#2C2B28",
-      textPrimary: "#F0EEE9",
-      textSecondary: "#B3AFA6",
-      textMuted: "#848078",
-      borderDefault: "#2B2A27",
-      borderStrong: "#3D3B36",
-      accentPrimary: "#F0EEE9",
-      accentPrimaryHover: "#FFFFFF",
-      accentSecondary: "#E86A3E",
-      accentForeground: "#141413",
+      bgCanvas: "#0B0B1E",
+      bgSurface: "#141432",
+      bgSubtle: "#1D1D44",
+      bgElevated: "#272757",
+      textPrimary: "#F0F0FA",
+      textSecondary: "#B8B8D8",
+      textMuted: "#8686AC",
+      borderDefault: "#25254F",
+      borderStrong: "#3A3A6E",
+      accentPrimary: "#8686AC",
+      accentPrimaryHover: "#A8A8CC",
+      accentSecondary: "#6C6CA8",
+      accentForeground: "#0B0B1E",
       statusSuccess: "#4ADE80",
       statusWarning: "#FBBF24",
       statusDanger: "#F87171",
     },
   },
 
-  "editorial-luxury": {
-    id: "editorial-luxury",
-    name: "Editorial Atelier",
-    tagline: "Warm ivory canvas, deep espresso dark mode, and gallery-grade restraint.",
-    inspiration: "Bellroy & Monocle Shop",
+  "lush-forest": {
+    id: "lush-forest",
+    name: "Lush Forest",
+    tagline: "Botanical deep emerald, soft mint highlights, and calm organic luxury.",
+    inspiration: "Bellroy & Aesop Store",
+    swatches: ["#2E6F40", "#CFFFDC", "#68BA7F", "#253D2C"],
     defaultHeroStyle: "luxury-asymmetric",
     defaultHeaderStyle: "centered-editorial",
     defaultCardStyle: "editorial-airy",
@@ -182,140 +185,142 @@ export const THEME_PRESETS: Record<StorefrontThemeId, ThemePresetDefinition> = {
     fontDisplay: '"DM Sans", "Inter", sans-serif',
     fontBody: '"DM Sans", "Inter", sans-serif',
     light: {
-      bgCanvas: "#F8F6F1",
-      bgSurface: "#FFFDF9",
-      bgSubtle: "#EFECE4",
-      bgElevated: "#FFFDF9",
-      textPrimary: "#1D1B18",
-      textSecondary: "#57524A",
-      textMuted: "#857E74",
-      borderDefault: "#E6E1D6",
-      borderStrong: "#D1C9BA",
-      accentPrimary: "#233D32",
-      accentPrimaryHover: "#1A2E26",
-      accentSecondary: "#A3562D",
-      accentForeground: "#FAF8F4",
-      statusSuccess: "#236B49",
-      statusWarning: "#9A5B13",
-      statusDanger: "#A82B2B",
+      bgCanvas: "#F5FAF6",
+      bgSurface: "#FFFFFF",
+      bgSubtle: "#E8F5EC",
+      bgElevated: "#FFFFFF",
+      textPrimary: "#1B2E21",
+      textSecondary: "#253D2C",
+      textMuted: "#52785E",
+      borderDefault: "#D6E8DC",
+      borderStrong: "#B2D3BD",
+      accentPrimary: "#253D2C",
+      accentPrimaryHover: "#1A2C1F",
+      accentSecondary: "#2E6F40",
+      accentForeground: "#F5FAF6",
+      statusSuccess: "#2E6F40",
+      statusWarning: "#A66312",
+      statusDanger: "#BA3232",
     },
     dark: {
-      bgCanvas: "#151311",
-      bgSurface: "#1D1A17",
-      bgSubtle: "#27231F",
-      bgElevated: "#2F2A25",
-      textPrimary: "#F4EFE6",
-      textSecondary: "#BEB5A8",
-      textMuted: "#8C8377",
-      borderDefault: "#2D2823",
-      borderStrong: "#403932",
-      accentPrimary: "#D7B48A",
-      accentPrimaryHover: "#E5C6A0",
-      accentSecondary: "#D97A4A",
-      accentForeground: "#151311",
-      statusSuccess: "#52C48A",
-      statusWarning: "#E8B04A",
-      statusDanger: "#E86A6A",
+      bgCanvas: "#0E1711",
+      bgSurface: "#15231A",
+      bgSubtle: "#1D3024",
+      bgElevated: "#253D2C",
+      textPrimary: "#ECF7EF",
+      textSecondary: "#B7DFC3",
+      textMuted: "#749F81",
+      borderDefault: "#223829",
+      borderStrong: "#32523D",
+      accentPrimary: "#68BA7F",
+      accentPrimaryHover: "#8FD1A2",
+      accentSecondary: "#CFFFDC",
+      accentForeground: "#0E1711",
+      statusSuccess: "#68BA7F",
+      statusWarning: "#FBBF24",
+      statusDanger: "#F87171",
     },
   },
 
-  "swiss-industrial": {
-    id: "swiss-industrial",
-    name: "Swiss Industrial",
-    tagline: "Zero-fluff Braun & Teenage Engineering precision with razor-sharp grids.",
-    inspiration: "Teenage Engineering & Braun",
+  "chocolate-truffle": {
+    id: "chocolate-truffle",
+    name: "Chocolate Truffle",
+    tagline: "Warm espresso, roasted caramel, and soft cream surfaces for boutique craftsmanship.",
+    inspiration: "Artisan Hardware Atelier",
+    swatches: ["#753800", "#C05800", "#F5F6BA", "#3B240B"],
+    defaultHeroStyle: "luxury-asymmetric",
+    defaultHeaderStyle: "centered-editorial",
+    defaultCardStyle: "editorial-airy",
+    defaultDensity: "spacious",
+    defaultRadius: "balanced",
+    fontDisplay: '"DM Sans", "Inter", sans-serif',
+    fontBody: '"Inter", -apple-system, sans-serif',
+    light: {
+      bgCanvas: "#FAF8F3",
+      bgSurface: "#FFFDF9",
+      bgSubtle: "#F2ECE0",
+      bgElevated: "#FFFDF9",
+      textPrimary: "#2C1A08",
+      textSecondary: "#4E341B",
+      textMuted: "#84674A",
+      borderDefault: "#E8DEC9",
+      borderStrong: "#D4C2A3",
+      accentPrimary: "#3B240B",
+      accentPrimaryHover: "#573410",
+      accentSecondary: "#C05800",
+      accentForeground: "#FAF8F3",
+      statusSuccess: "#2D7048",
+      statusWarning: "#C05800",
+      statusDanger: "#B42E2E",
+    },
+    dark: {
+      bgCanvas: "#16100A",
+      bgSurface: "#21170E",
+      bgSubtle: "#2D2014",
+      bgElevated: "#3B240B",
+      textPrimary: "#F8F3E8",
+      textSecondary: "#D9C7B0",
+      textMuted: "#9E8468",
+      borderDefault: "#332315",
+      borderStrong: "#4C3520",
+      accentPrimary: "#E08E45",
+      accentPrimaryHover: "#F0A866",
+      accentSecondary: "#C05800",
+      accentForeground: "#16100A",
+      statusSuccess: "#4ADE80",
+      statusWarning: "#F5B942",
+      statusDanger: "#F87171",
+    },
+  },
+
+  "chili-spice": {
+    id: "chili-spice",
+    name: "Chili Editorial",
+    tagline: "High-craft crimson & coral accents on stark architectural grids for flagship drops.",
+    inspiration: "Teenage Engineering & Nothing",
+    swatches: ["#CD1C18", "#FFA896", "#9B1313", "#38000A"],
     defaultHeroStyle: "swiss-grid",
-    defaultHeaderStyle: "classic-two-row",
-    defaultCardStyle: "spec-bordered",
+    defaultHeaderStyle: "minimal-glass",
+    defaultCardStyle: "retail-bold",
     defaultDensity: "compact",
     defaultRadius: "sharp",
     fontDisplay: '"Space Grotesk", "Inter", sans-serif',
     fontBody: '"Inter", -apple-system, sans-serif',
     light: {
-      bgCanvas: "#F3F3F1",
-      bgSurface: "#FAFAFA",
-      bgSubtle: "#E7E7E4",
-      bgElevated: "#FFFFFF",
-      textPrimary: "#121212",
-      textSecondary: "#454545",
-      textMuted: "#737373",
-      borderDefault: "#D8D8D4",
-      borderStrong: "#B5B5AF",
-      accentPrimary: "#121212",
-      accentPrimaryHover: "#2B2B2B",
-      accentSecondary: "#E03A1E",
-      accentForeground: "#FFFFFF",
-      statusSuccess: "#157347",
-      statusWarning: "#B86200",
-      statusDanger: "#C92A2A",
-    },
-    dark: {
-      bgCanvas: "#111214",
-      bgSurface: "#18191C",
-      bgSubtle: "#222428",
-      bgElevated: "#2A2C32",
-      textPrimary: "#F0F0EE",
-      textSecondary: "#AEAEA9",
-      textMuted: "#7D7D78",
-      borderDefault: "#2A2C30",
-      borderStrong: "#40434A",
-      accentPrimary: "#F0F0EE",
-      accentPrimaryHover: "#FFFFFF",
-      accentSecondary: "#FF5232",
-      accentForeground: "#111214",
-      statusSuccess: "#3ECF8E",
-      statusWarning: "#F59E0B",
-      statusDanger: "#F43F5E",
-    },
-  },
-
-  "commerce-pro": {
-    id: "commerce-pro",
-    name: "Commerce Flagship",
-    tagline: "Crisp cool slate & deep cobalt engineered for high-velocity retail browsing.",
-    inspiration: "Best Buy Premium & Stripe Store",
-    defaultHeroStyle: "retail-showcase",
-    defaultHeaderStyle: "classic-two-row",
-    defaultCardStyle: "retail-bold",
-    defaultDensity: "comfortable",
-    defaultRadius: "balanced",
-    fontDisplay: '"Plus Jakarta Sans", "Inter", sans-serif',
-    fontBody: '"Inter", -apple-system, sans-serif',
-    light: {
-      bgCanvas: "#F6F8FB",
+      bgCanvas: "#FBF8F8",
       bgSurface: "#FFFFFF",
-      bgSubtle: "#ECF0F6",
+      bgSubtle: "#F5ECEC",
       bgElevated: "#FFFFFF",
-      textPrimary: "#0F172A",
-      textSecondary: "#475569",
-      textMuted: "#64748B",
-      borderDefault: "#E2E8F0",
-      borderStrong: "#CBD5E1",
-      accentPrimary: "#1D4ED8",
-      accentPrimaryHover: "#1E40AF",
-      accentSecondary: "#0284C7",
+      textPrimary: "#24060B",
+      textSecondary: "#4F2329",
+      textMuted: "#875C61",
+      borderDefault: "#EBDADA",
+      borderStrong: "#D6B8B8",
+      accentPrimary: "#9B1313",
+      accentPrimaryHover: "#7A0D0D",
+      accentSecondary: "#CD1C18",
       accentForeground: "#FFFFFF",
-      statusSuccess: "#15803D",
-      statusWarning: "#B45309",
-      statusDanger: "#DC2626",
+      statusSuccess: "#1F7A4D",
+      statusWarning: "#B85D0B",
+      statusDanger: "#CD1C18",
     },
     dark: {
-      bgCanvas: "#0F131C",
-      bgSurface: "#161C28",
-      bgSubtle: "#1E2636",
-      bgElevated: "#252F42",
-      textPrimary: "#F1F5F9",
-      textSecondary: "#94A3B8",
-      textMuted: "#64748B",
-      borderDefault: "#242E42",
-      borderStrong: "#33415C",
-      accentPrimary: "#3B82F6",
-      accentPrimaryHover: "#60A5FA",
-      accentSecondary: "#38BDF8",
+      bgCanvas: "#140709",
+      bgSurface: "#1E0B0E",
+      bgSubtle: "#2A1116",
+      bgElevated: "#38000A",
+      textPrimary: "#FBF2F2",
+      textSecondary: "#E0BEBE",
+      textMuted: "#A67C80",
+      borderDefault: "#33161B",
+      borderStrong: "#4D2229",
+      accentPrimary: "#E5484D",
+      accentPrimaryHover: "#FF6B6B",
+      accentSecondary: "#FFA896",
       accentForeground: "#FFFFFF",
       statusSuccess: "#4ADE80",
       statusWarning: "#FBBF24",
-      statusDanger: "#F87171",
+      statusDanger: "#FF6B6B",
     },
   },
 };
@@ -333,7 +338,7 @@ export const STOREFRONT_PAGE_ROUTES = [
 ] as const;
 
 export const DEFAULT_THEME_CONFIG: StorefrontThemeConfig = {
-  activePreset: "studio-minimal",
+  activePreset: "stormy-morning",
   heroStyle: "apple-editorial",
   headerStyle: "minimal-glass",
   cardStyle: "studio-clean",
@@ -344,12 +349,17 @@ export const DEFAULT_THEME_CONFIG: StorefrontThemeConfig = {
   darkOverrides: {},
 };
 
+export function safeThemeId(id: string | undefined): StorefrontThemeId {
+  if (id && id in THEME_PRESETS) return id as StorefrontThemeId;
+  return "stormy-morning";
+}
+
 export function resolvePaletteForMode(
   config: StorefrontThemeConfig,
   presetId: StorefrontThemeId,
   mode: "light" | "dark"
 ): ThemeColorPalette {
-  const preset = THEME_PRESETS[presetId] ?? THEME_PRESETS["studio-minimal"];
+  const preset = THEME_PRESETS[safeThemeId(presetId)];
   const base = mode === "dark" ? preset.dark : preset.light;
   const overrides = mode === "dark" ? config.darkOverrides : config.lightOverrides;
   const merged = { ...base };
@@ -367,20 +377,21 @@ export function resolveThemeIdForPath(
   config: StorefrontThemeConfig,
   pathname: string
 ): StorefrontThemeId {
-  if (!config.pageOverrides) return config.activePreset;
-  // Exact match first
+  if (!config.pageOverrides) return safeThemeId(config.activePreset);
   const exact = config.pageOverrides[pathname];
   if (exact && exact in THEME_PRESETS) return exact;
-  // Prefix match for nested routes like /products/[slug] or /categories/[slug]
   for (const [route, themeId] of Object.entries(config.pageOverrides)) {
     if (route !== "/" && pathname.startsWith(route) && themeId in THEME_PRESETS) {
       return themeId;
     }
   }
-  return config.activePreset;
+  return safeThemeId(config.activePreset);
 }
 
-export function paletteToCssVars(palette: ThemeColorPalette, preset: ThemePresetDefinition): Record<string, string> {
+export function paletteToCssVars(
+  palette: ThemeColorPalette,
+  preset: ThemePresetDefinition
+): Record<string, string> {
   return {
     "--bg-canvas": palette.bgCanvas,
     "--bg-surface": palette.bgSurface,

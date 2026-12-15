@@ -15,14 +15,13 @@ import {
   Minus,
   Trash2,
   ArrowRight,
-  Truck,
   ShieldCheck,
   LogOut,
   Package,
   ChevronDown,
 } from "lucide-react";
 import { useSite } from "@/components/shared/SiteProvider";
-import { BrandLogo } from "@/components/shared/BrandLogo";
+import { BrandIcon, BrandLogo } from "@/components/shared/BrandLogo";
 import { CurrencyDisplay } from "@/components/shared/CurrencyDisplay";
 import { Drawer, Button } from "@/components/ui";
 import {
@@ -30,6 +29,7 @@ import {
   paletteToCssVars,
   resolvePaletteForMode,
   resolveThemeIdForPath,
+  safeThemeId,
 } from "@/lib/themes";
 
 interface SearchHit {
@@ -48,6 +48,14 @@ export interface ShellAuthUser {
   avatar: string | null;
   isAdmin: boolean;
 }
+
+const PRIMARY_NAV = [
+  { href: "/products", label: "Shop" },
+  { href: "/categories", label: "Categories" },
+  { href: "/flash-sale", label: "Flash Drop", highlight: true },
+  { href: "/blog", label: "Guides" },
+  { href: "/track-order", label: "Track Order" },
+];
 
 export function StorefrontShell({
   categories,
@@ -80,16 +88,14 @@ export function StorefrontShell({
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResults, setSearchResults] = useState<SearchHit[]>([]);
-  const [searchFocused, setSearchFocused] = useState(false);
   const [authUser, setAuthUser] = useState<ShellAuthUser | null>(initialUser);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
 
-  // Resolve active Storefront theme (supports global + per-page theme overrides!)
   const activeThemeId = useMemo(
     () => resolveThemeIdForPath(storefrontTheme, pathname || "/"),
     [storefrontTheme, pathname]
   );
-  const activePreset = THEME_PRESETS[activeThemeId] ?? THEME_PRESETS["studio-minimal"];
+  const activePreset = THEME_PRESETS[safeThemeId(activeThemeId)];
   const activePalette = useMemo(
     () => resolvePaletteForMode(storefrontTheme, activeThemeId, theme),
     [storefrontTheme, activeThemeId, theme]
@@ -142,7 +148,7 @@ export function StorefrontShell({
     }
     const timer = setTimeout(async () => {
       try {
-        const res = await fetch(`/api/storefront/products?q=${encodeURIComponent(q)}&limit=6`);
+        const res = await fetch(`/api/storefront/products?q=${encodeURIComponent(q)}&limit=5`);
         if (res.ok) {
           const d = await res.json();
           setSearchResults(d.products || []);
@@ -150,83 +156,166 @@ export function StorefrontShell({
       } catch {
         // ignore
       }
-    }, 220);
+    }, 200);
     return () => clearTimeout(timer);
   }, [searchQuery]);
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!searchQuery.trim()) return;
-    setSearchFocused(false);
     setSearchOpen(false);
     router.push(`/products?q=${encodeURIComponent(searchQuery.trim())}`);
   };
 
-  const renderUserControl = () =>
-    authUser ? (
-      <div className="relative">
-        <button
-          type="button"
-          onClick={() => setUserMenuOpen((v) => !v)}
-          className="inline-flex h-9 items-center gap-2 rounded-full border border-border bg-surface px-2.5 text-xs font-medium text-primary hover:bg-subtle transition-colors"
-        >
-          {authUser.avatar ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={authUser.avatar}
-              alt={authUser.name}
-              className="h-5 w-5 rounded-full object-cover"
-            />
-          ) : (
-            <User className="h-4 w-4 text-secondary" />
-          )}
-          <span className="hidden max-w-[96px] truncate sm:inline">{authUser.name}</span>
-          <ChevronDown className="h-3.5 w-3.5 text-muted" />
-        </button>
-        {userMenuOpen && (
-          <div className="absolute right-0 top-11 z-50 w-52 overflow-hidden rounded-lg border border-border-strong bg-surface py-1 shadow-md text-xs">
-            <div className="border-b border-border px-3.5 py-2.5">
-              <div className="font-semibold text-primary truncate">{authUser.name}</div>
-              <div className="text-[11px] text-muted truncate">{authUser.email}</div>
-            </div>
-            <Link
-              href="/account"
-              onClick={() => setUserMenuOpen(false)}
-              className="flex items-center gap-2 px-3.5 py-2 text-secondary hover:bg-subtle hover:text-primary"
-            >
-              <Package className="h-3.5 w-3.5" />
-              Orders &amp; Profile
-            </Link>
-            {authUser.isAdmin && (
+  const storeName = config.branding.storeName || "VoltGear";
+  const isVoltGear = storeName.toLowerCase() === "voltgear";
+
+  const renderBrandCompact = () => (
+    <Link href="/" className="inline-flex items-center gap-2.5 group">
+      <BrandIcon className="h-7 w-7 transition-transform duration-200 group-hover:scale-[1.03]" />
+      <span
+        className="text-[15px] font-bold tracking-tight text-primary"
+        style={{ fontFamily: "var(--font-display, var(--font-sans))" }}
+      >
+        {isVoltGear ? (
+          <>
+            Volt<span style={{ color: "var(--accent-secondary)" }}>Gear</span>
+          </>
+        ) : (
+          storeName
+        )}
+      </span>
+    </Link>
+  );
+
+  const renderNavLinks = () => (
+    <nav className="hidden lg:flex items-center gap-1">
+      {PRIMARY_NAV.map((item) => {
+        const active =
+          item.href === "/" ? pathname === "/" : pathname?.startsWith(item.href);
+        return (
+          <Link
+            key={item.href}
+            href={item.href}
+            className={`rounded-md px-3 py-1.5 text-[13px] font-medium transition-colors ${
+              active
+                ? "bg-subtle text-primary"
+                : item.highlight
+                  ? "text-accent-secondary hover:bg-subtle"
+                  : "text-secondary hover:bg-subtle/70 hover:text-primary"
+            }`}
+          >
+            {item.label}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+
+  const renderUtilities = () => (
+    <div className="flex items-center gap-1">
+      <button
+        type="button"
+        onClick={() => setSearchOpen((v) => !v)}
+        className="inline-flex h-9 w-9 items-center justify-center rounded-md text-secondary hover:bg-subtle hover:text-primary transition-colors"
+        aria-label="Search"
+      >
+        <Search className="h-[18px] w-[18px]" />
+      </button>
+
+      <button
+        type="button"
+        onClick={toggleTheme}
+        className="inline-flex h-9 w-9 items-center justify-center rounded-md text-secondary hover:bg-subtle hover:text-primary transition-colors"
+        aria-label="Toggle color mode"
+      >
+        {theme === "dark" ? (
+          <Sun className="h-[18px] w-[18px]" />
+        ) : (
+          <Moon className="h-[18px] w-[18px]" />
+        )}
+      </button>
+
+      {authUser ? (
+        <div className="relative">
+          <button
+            type="button"
+            onClick={() => setUserMenuOpen((v) => !v)}
+            className="inline-flex h-9 items-center gap-1.5 rounded-md px-2.5 text-[13px] font-medium text-primary hover:bg-subtle transition-colors"
+          >
+            {authUser.avatar ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={authUser.avatar}
+                alt={authUser.name}
+                className="h-5 w-5 rounded-full object-cover"
+              />
+            ) : (
+              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-subtle text-[11px] font-semibold text-primary">
+                {authUser.name.slice(0, 1).toUpperCase()}
+              </span>
+            )}
+            <span className="hidden max-w-[90px] truncate sm:inline">
+              {authUser.name.split(" ")[0]}
+            </span>
+            <ChevronDown className="h-3.5 w-3.5 text-muted" />
+          </button>
+
+          {userMenuOpen && (
+            <div className="absolute right-0 top-11 z-50 w-52 overflow-hidden rounded-lg border border-border-strong bg-surface py-1 shadow-md text-xs">
+              <div className="border-b border-border px-3.5 py-2.5">
+                <div className="font-semibold text-primary truncate">{authUser.name}</div>
+                <div className="text-[11px] text-muted truncate">{authUser.email}</div>
+              </div>
               <Link
-                href="/admin"
+                href="/account"
                 onClick={() => setUserMenuOpen(false)}
                 className="flex items-center gap-2 px-3.5 py-2 text-secondary hover:bg-subtle hover:text-primary"
               >
-                <ShieldCheck className="h-3.5 w-3.5" />
-                Admin Console
+                <Package className="h-3.5 w-3.5" />
+                Orders &amp; Profile
               </Link>
-            )}
-            <button
-              type="button"
-              onClick={handleSignOut}
-              className="flex w-full items-center gap-2 border-t border-border px-3.5 py-2 text-status-danger hover:bg-status-danger-bg"
-            >
-              <LogOut className="h-3.5 w-3.5" />
-              Sign Out
-            </button>
-          </div>
-        )}
-      </div>
-    ) : (
-      <Link
-        href="/login"
-        className="inline-flex h-9 items-center gap-1.5 rounded-full border border-border bg-surface px-3.5 text-xs font-medium text-secondary hover:bg-subtle hover:text-primary transition-colors"
+              {authUser.isAdmin && (
+                <Link
+                  href="/admin"
+                  onClick={() => setUserMenuOpen(false)}
+                  className="flex items-center gap-2 px-3.5 py-2 text-secondary hover:bg-subtle hover:text-primary"
+                >
+                  <ShieldCheck className="h-3.5 w-3.5" />
+                  Admin Console
+                </Link>
+              )}
+              <button
+                type="button"
+                onClick={handleSignOut}
+                className="flex w-full items-center gap-2 border-t border-border px-3.5 py-2 text-status-danger hover:bg-status-danger-bg"
+              >
+                <LogOut className="h-3.5 w-3.5" />
+                Sign Out
+              </button>
+            </div>
+          )}
+        </div>
+      ) : (
+        <Link
+          href="/login"
+          className="inline-flex h-9 items-center gap-1.5 rounded-md px-3 text-[13px] font-medium text-secondary hover:bg-subtle hover:text-primary transition-colors"
+        >
+          <User className="h-4 w-4" />
+          <span className="hidden sm:inline">Sign In</span>
+        </Link>
+      )}
+
+      <button
+        type="button"
+        onClick={() => setCartOpen(true)}
+        className="ml-1 inline-flex h-9 items-center gap-2 rounded-md bg-accent px-3.5 text-[13px] font-medium text-accent-foreground hover:bg-accent-hover transition-colors"
       >
-        <User className="h-3.5 w-3.5" />
-        <span className="hidden sm:inline">Sign In</span>
-      </Link>
-    );
+        <ShoppingBag className="h-4 w-4" />
+        <span className="font-mono text-xs tabular-nums">{cartCount}</span>
+      </button>
+    </div>
+  );
 
   return (
     <div
@@ -235,184 +324,116 @@ export function StorefrontShell({
       data-sf-theme={activeThemeId}
       className="flex min-h-screen flex-col bg-canvas text-primary transition-colors duration-200"
     >
-      {/* Subtle Top Utility Strip (only in classic-two-row mode) */}
-      {headerStyle === "classic-two-row" && (
-        <div className="border-b border-border bg-accent text-accent-foreground">
-          <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-1.5 text-[11px] font-medium">
-            <div className="flex items-center gap-2 truncate">
-              <Truck className="h-3.5 w-3.5 shrink-0" />
-              <span className="truncate">
-                {activeFlashTitle
-                  ? `${activeFlashTitle} — Live Now`
-                  : `Official Warranty Hardware • Free Inside Dhaka Delivery Over 5,000 ${config.branding.currency.code}`}
-              </span>
-            </div>
-            <div className="hidden items-center gap-4 sm:flex shrink-0">
-              <Link href="/flash-sale" className="hover:underline">
-                Flash Deals
-              </Link>
-              <Link href="/track-order" className="hover:underline">
-                Track Order
-              </Link>
-              <Link href="/admin" className="hover:underline opacity-85">
-                Admin Console
-              </Link>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Sticky Header — Adapts cleanly to headerStyle */}
-      <header className="sticky top-0 z-40 border-b border-border/80 bg-surface/85 backdrop-blur-md">
+      {/* Ultra-Clean Flagship Navbar */}
+      <header className="sticky top-0 z-40 border-b border-border/80 bg-surface/90 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4">
-          {/* Left: Mobile Menu + Brand (or Nav in centered-editorial) */}
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={() => setMobileMenuOpen((v) => !v)}
-              className="rounded-md border border-border p-1.5 text-secondary lg:hidden"
-              aria-label="Toggle navigation"
-            >
-              {mobileMenuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
-            </button>
-            {headerStyle !== "centered-editorial" ? (
-              <Link href="/" className="flex items-center">
-                <BrandLogo size="md" />
-              </Link>
-            ) : (
-              <nav className="hidden lg:flex items-center gap-6 text-xs font-medium text-secondary">
-                <Link href="/products" className="hover:text-primary">Shop</Link>
-                <Link href="/categories" className="hover:text-primary">Categories</Link>
-                <Link href="/flash-sale" className="text-accent-secondary font-medium">Flash Drop</Link>
-                <Link href="/blog" className="hover:text-primary">Journal</Link>
-              </nav>
-            )}
-          </div>
-
-          {/* Center: Clean Nav (minimal-glass), Centered Brand (centered-editorial), or Search Bar (classic-two-row) */}
-          {headerStyle === "minimal-glass" && (
-            <nav className="hidden lg:flex items-center gap-7 text-[13px] font-medium text-secondary">
-              <Link href="/products" className="hover:text-primary transition-colors">Store</Link>
-              <Link href="/categories" className="hover:text-primary transition-colors">Categories</Link>
-              {categories.slice(0, 3).map((cat) => (
-                <Link
-                  key={cat.id}
-                  href={`/categories/${cat.slug}`}
-                  className="hover:text-primary transition-colors"
+          {headerStyle === "centered-editorial" ? (
+            <>
+              <div className="flex items-center gap-2 flex-1">
+                <button
+                  type="button"
+                  onClick={() => setMobileMenuOpen((v) => !v)}
+                  className="rounded-md p-2 text-secondary hover:bg-subtle lg:hidden"
+                  aria-label="Toggle menu"
                 >
-                  {cat.name}
+                  {mobileMenuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+                </button>
+                {renderNavLinks()}
+              </div>
+              <div className="shrink-0">{renderBrandCompact()}</div>
+              <div className="flex flex-1 justify-end">{renderUtilities()}</div>
+            </>
+          ) : (
+            <>
+              <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => setMobileMenuOpen((v) => !v)}
+                  className="rounded-md p-2 text-secondary hover:bg-subtle lg:hidden"
+                  aria-label="Toggle menu"
+                >
+                  {mobileMenuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+                </button>
+                {renderBrandCompact()}
+              </div>
+
+              {renderNavLinks()}
+              {renderUtilities()}
+            </>
+          )}
+        </div>
+
+        {/* Optional Sub-Bar ONLY for classic-two-row */}
+        {headerStyle === "classic-two-row" && categories.length > 0 && (
+          <div className="hidden border-t border-border/70 bg-subtle/40 lg:block">
+            <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-2 text-xs text-secondary">
+              <div className="flex items-center gap-5">
+                {categories.slice(0, 6).map((cat) => (
+                  <Link
+                    key={cat.id}
+                    href={`/categories/${cat.slug}`}
+                    className="hover:text-primary transition-colors"
+                  >
+                    {cat.name}
+                  </Link>
+                ))}
+              </div>
+              {activeFlashTitle && (
+                <Link
+                  href="/flash-sale"
+                  className="font-mono text-[11px] font-medium text-accent-secondary hover:underline"
+                >
+                  {activeFlashTitle} →
                 </Link>
-              ))}
-              <Link href="/flash-sale" className="text-accent-secondary font-medium hover:opacity-80">
-                Flash Sale
-              </Link>
-              <Link href="/blog" className="hover:text-primary transition-colors">Guides</Link>
-              <Link href="/track-order" className="hover:text-primary transition-colors">Track</Link>
-            </nav>
-          )}
-
-          {headerStyle === "centered-editorial" && (
-            <Link href="/" className="flex items-center">
-              <BrandLogo size="md" />
-            </Link>
-          )}
-
-          {headerStyle === "classic-two-row" && (
-            <div className="relative hidden flex-1 max-w-md md:block">
-              <form onSubmit={handleSearchSubmit}>
-                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  onFocus={() => setSearchFocused(true)}
-                  onBlur={() => setTimeout(() => setSearchFocused(false), 180)}
-                  placeholder="Search GaN chargers, 100W cables, Anker, SKU..."
-                  className="h-9 w-full rounded-md border border-border-strong bg-canvas pl-9 pr-3 text-xs text-primary placeholder:text-muted focus:border-accent focus:outline-none"
-                />
-              </form>
-              {searchFocused && searchResults.length > 0 && (
-                <div className="absolute left-0 right-0 top-11 z-50 overflow-hidden rounded-lg border border-border-strong bg-surface shadow-md divide-y divide-border">
-                  {searchResults.map((hit) => (
-                    <Link
-                      key={hit.id}
-                      href={`/products/${hit.slug}`}
-                      className="flex items-center justify-between gap-3 px-3.5 py-2.5 hover:bg-subtle"
-                    >
-                      <div className="min-w-0">
-                        <div className="truncate text-xs font-medium text-primary">{hit.title}</div>
-                        <div className="text-[10px] text-muted">{hit.categoryName}</div>
-                      </div>
-                      <span className="text-xs font-semibold text-primary shrink-0">
-                        <CurrencyDisplay amount={hit.basePrice} />
-                      </span>
-                    </Link>
-                  ))}
-                </div>
               )}
             </div>
-          )}
-
-          {/* Right Utility Controls */}
-          <div className="flex items-center gap-2">
-            {headerStyle !== "classic-two-row" && (
-              <button
-                type="button"
-                onClick={() => setSearchOpen((v) => !v)}
-                className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-border bg-surface text-secondary hover:bg-subtle hover:text-primary transition-colors"
-                aria-label="Search catalog"
-              >
-                <Search className="h-4 w-4" />
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={toggleTheme}
-              className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-border bg-surface text-secondary hover:bg-subtle hover:text-primary transition-colors"
-              aria-label="Toggle color mode"
-            >
-              {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-            </button>
-            {renderUserControl()}
-            <button
-              type="button"
-              onClick={() => setCartOpen(true)}
-              className="relative inline-flex h-9 items-center gap-2 rounded-full bg-accent px-3.5 text-xs font-medium text-accent-foreground hover:bg-accent-hover transition-colors"
-            >
-              <ShoppingBag className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Bag</span>
-              <span className="font-mono tabular-nums">{cartCount}</span>
-            </button>
           </div>
-        </div>
+        )}
 
-        {/* Slide-down clean Search Bar for minimal-glass & centered-editorial */}
-        {searchOpen && headerStyle !== "classic-two-row" && (
-          <div className="border-t border-border bg-surface px-4 py-3">
-            <div className="relative mx-auto max-w-2xl">
-              <form onSubmit={handleSearchSubmit}>
-                <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
+        {/* Clean Slide-Down Search Panel */}
+        {searchOpen && (
+          <div className="border-t border-border bg-surface px-4 py-3.5 shadow-sm">
+            <div className="mx-auto max-w-2xl">
+              <form onSubmit={handleSearchSubmit} className="relative flex items-center gap-2">
+                <Search className="pointer-events-none absolute left-3.5 h-4 w-4 text-muted" />
                 <input
                   autoFocus
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search chargers, power banks, earbuds, or SKU..."
-                  className="h-10 w-full rounded-full border border-border-strong bg-canvas pl-10 pr-4 text-sm text-primary placeholder:text-muted focus:border-accent focus:outline-none"
+                  placeholder="Search GaN chargers, 100W cables, earbuds, or SKU..."
+                  className="h-10 w-full rounded-md border border-border-strong bg-canvas pl-10 pr-4 text-sm text-primary placeholder:text-muted focus:border-accent focus:outline-none"
                 />
+                <button
+                  type="button"
+                  onClick={() => setSearchOpen(false)}
+                  className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-md text-muted hover:bg-subtle hover:text-primary"
+                  aria-label="Close search"
+                >
+                  <X className="h-4 w-4" />
+                </button>
               </form>
+
               {searchResults.length > 0 && (
-                <div className="mt-2 overflow-hidden rounded-lg border border-border bg-surface divide-y divide-border shadow-md">
+                <div className="mt-2.5 overflow-hidden rounded-lg border border-border bg-surface divide-y divide-border">
                   {searchResults.map((hit) => (
                     <Link
                       key={hit.id}
                       href={`/products/${hit.slug}`}
                       onClick={() => setSearchOpen(false)}
-                      className="flex items-center justify-between gap-3 px-4 py-2.5 hover:bg-subtle"
+                      className="flex items-center justify-between gap-3 px-3.5 py-2.5 hover:bg-subtle transition-colors"
                     >
-                      <div className="min-w-0">
-                        <div className="truncate text-xs font-medium text-primary">{hit.title}</div>
-                        <div className="text-[11px] text-muted">{hit.categoryName}</div>
+                      <div className="flex items-center gap-3 min-w-0">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={hit.image || `/api/placeholder?title=${encodeURIComponent(hit.title)}`}
+                          alt={hit.title}
+                          className="h-10 w-12 rounded-sm object-cover bg-subtle shrink-0"
+                        />
+                        <div className="min-w-0">
+                          <div className="truncate text-xs font-medium text-primary">{hit.title}</div>
+                          <div className="text-[11px] text-muted">{hit.categoryName}</div>
+                        </div>
                       </div>
                       <span className="text-xs font-semibold text-primary shrink-0">
                         <CurrencyDisplay amount={hit.basePrice} />
@@ -425,81 +446,27 @@ export function StorefrontShell({
           </div>
         )}
 
-        {/* Second-Row Category Navigation (only for classic-two-row) */}
-        {headerStyle === "classic-two-row" && (
-          <nav className="hidden border-t border-border bg-surface lg:block">
-            <div className="mx-auto flex max-w-7xl items-center gap-6 px-4 py-2 text-xs font-medium text-secondary">
-              <Link href="/products" className="text-primary font-semibold hover:underline">
-                All Products
-              </Link>
-              <Link href="/categories" className="hover:text-primary">
-                Categories
-              </Link>
-              {categories.slice(0, 6).map((cat) => (
-                <Link
-                  key={cat.id}
-                  href={`/categories/${cat.slug}`}
-                  className="hover:text-primary transition-colors"
-                >
-                  {cat.name}
-                </Link>
-              ))}
-              <Link href="/flash-sale" className="ml-auto font-semibold text-accent-secondary hover:underline">
-                Flash Sale
-              </Link>
-              <Link href="/blog" className="hover:text-primary">
-                Guides &amp; Blog
-              </Link>
-            </div>
-          </nav>
-        )}
-
-        {/* Mobile Drawer Nav */}
+        {/* Mobile Menu */}
         {mobileMenuOpen && (
-          <div className="border-t border-border bg-surface px-4 py-3 space-y-2 lg:hidden">
-            <form onSubmit={handleSearchSubmit}>
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search hardware..."
-                className="h-9 w-full rounded-md border border-border-strong bg-canvas px-3 text-xs"
-              />
-            </form>
-            <div className="grid grid-cols-2 gap-1.5 pt-1 text-xs">
-              <Link href="/products" onClick={() => setMobileMenuOpen(false)} className="rounded-md px-2 py-1.5 hover:bg-subtle font-medium">
-                All Products
+          <div className="border-t border-border bg-surface px-4 py-4 space-y-2 lg:hidden">
+            {PRIMARY_NAV.map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                onClick={() => setMobileMenuOpen(false)}
+                className="block rounded-md px-3 py-2 text-sm font-medium text-secondary hover:bg-subtle hover:text-primary"
+              >
+                {item.label}
               </Link>
-              <Link href="/categories" onClick={() => setMobileMenuOpen(false)} className="rounded-md px-2 py-1.5 hover:bg-subtle">
-                Categories
-              </Link>
-              <Link href="/flash-sale" onClick={() => setMobileMenuOpen(false)} className="rounded-md px-2 py-1.5 hover:bg-subtle text-accent-secondary font-medium">
-                Flash Sale
-              </Link>
-              <Link href="/blog" onClick={() => setMobileMenuOpen(false)} className="rounded-md px-2 py-1.5 hover:bg-subtle">
-                Blog
-              </Link>
-              <Link href="/track-order" onClick={() => setMobileMenuOpen(false)} className="rounded-md px-2 py-1.5 hover:bg-subtle">
-                Track Order
-              </Link>
-              {authUser ? (
-                <Link href="/account" onClick={() => setMobileMenuOpen(false)} className="rounded-md px-2 py-1.5 hover:bg-subtle font-medium">
-                  My Account ({authUser.name.split(" ")[0]})
-                </Link>
-              ) : (
-                <Link href="/login" onClick={() => setMobileMenuOpen(false)} className="rounded-md px-2 py-1.5 hover:bg-subtle">
-                  Sign In
-                </Link>
-              )}
-            </div>
+            ))}
           </div>
         )}
       </header>
 
-      {/* Page Body */}
+      {/* Main Page Content */}
       <main className="flex-1">{children}</main>
 
-      {/* Refined Editorial Footer */}
+      {/* Footer */}
       <footer className="mt-20 border-t border-border bg-surface">
         <div className="mx-auto grid max-w-7xl grid-cols-1 gap-10 px-4 py-14 sm:grid-cols-2 lg:grid-cols-4">
           <div className="space-y-3">
@@ -512,9 +479,9 @@ export function StorefrontShell({
             <h3 className="text-[11px] font-semibold uppercase tracking-widest text-primary">Catalog</h3>
             <ul className="space-y-2 text-xs text-secondary">
               <li><Link href="/products" className="hover:text-primary">All Accessories</Link></li>
-              <li><Link href="/categories" className="hover:text-primary">Categories Directory</Link></li>
-              <li><Link href="/flash-sale" className="hover:text-primary">Flash Sale Drops</Link></li>
-              <li><Link href="/blog" className="hover:text-primary">Engineering Guides</Link></li>
+              <li><Link href="/categories" className="hover:text-primary">Categories</Link></li>
+              <li><Link href="/flash-sale" className="hover:text-primary">Flash Drop</Link></li>
+              <li><Link href="/blog" className="hover:text-primary">Guides &amp; Journal</Link></li>
             </ul>
           </div>
 
@@ -542,7 +509,7 @@ export function StorefrontShell({
                     href={s.url}
                     target="_blank"
                     rel="noreferrer"
-                    className="rounded-full border border-border px-3 py-1 text-[11px] text-secondary hover:border-border-strong hover:text-primary transition-colors"
+                    className="rounded-md border border-border px-2.5 py-1 text-[11px] text-secondary hover:border-border-strong hover:text-primary transition-colors"
                   >
                     {s.platform}
                   </a>
