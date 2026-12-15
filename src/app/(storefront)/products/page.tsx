@@ -248,9 +248,9 @@ function ProductsCatalogInner() {
         {/* Product Grid + Backend Pagination */}
         <div className="lg:col-span-9 space-y-6">
           {loading ? (
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-3">
               {Array.from({ length: 6 }).map((_, i) => (
-                <Skeleton key={i} className="h-72 w-full" />
+                <Skeleton key={i} className="h-64 sm:h-72 w-full" />
               ))}
             </div>
           ) : products.length === 0 ? (
@@ -265,7 +265,7 @@ function ProductsCatalogInner() {
             />
           ) : (
             <>
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-3">
                 {products.map((p) => (
                   <ProductCard key={p.id} product={p} />
                 ))}

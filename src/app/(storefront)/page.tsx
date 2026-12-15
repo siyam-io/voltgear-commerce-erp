@@ -192,7 +192,7 @@ export default async function StorefrontHomePage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
             {activeFlash.items.map((fi) => (
               <ProductCard
                 key={fi.id}
@@ -217,7 +217,7 @@ export default async function StorefrontHomePage() {
             Browse catalog <ArrowRight className="h-3.5 w-3.5" />
           </Link>
         </div>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
           {featuredProducts.map((p) => (
             <ProductCard key={p.id} product={mapProductToCard(p)} />
           ))}
@@ -232,7 +232,7 @@ export default async function StorefrontHomePage() {
             <p className="text-xs text-muted">Latest arrivals ready for same-day or nationwide dispatch</p>
           </div>
         </div>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
           {latestProducts.map((p) => (
             <ProductCard key={p.id} product={mapProductToCard(p)} />
           ))}

@@ -102,7 +102,7 @@ export default async function CategoryDetailPage({
         <EmptyState title="No products in this category yet" description="Check back soon for new stock." />
       ) : (
         <>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
             {products.map((p) => (
               <ProductCard
                 key={p.id}
