@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   Check,
@@ -8,69 +8,71 @@ import {
   RotateCcw,
   Sun,
   Moon,
-  Layout,
-  Sliders,
-  Globe,
   ShoppingBag,
   Search,
   Plus,
+  ArrowRight,
+  Zap,
+  ShieldCheck,
+  Truck,
+  Headphones,
 } from "lucide-react";
 import { CrudPageShell } from "@/components/shared/CrudPageShell";
 import { useSite } from "@/components/shared/SiteProvider";
-import { Button, Select, Badge, Tabs, useToast } from "@/components/ui";
+import { BrandIcon } from "@/components/shared/BrandLogo";
+import { Button, useToast } from "@/components/ui";
 import {
   DEFAULT_THEME_CONFIG,
-  HeroLayoutStyle,
-  HeaderLayoutStyle,
-  ProductCardLayoutStyle,
-  STOREFRONT_PAGE_ROUTES,
   STOREFRONT_THEME_LIST,
   StorefrontThemeConfig,
   StorefrontThemeId,
   THEME_PRESETS,
-  ThemeColorPalette,
-  UiDensity,
+  paletteToCssVars,
   resolvePaletteForMode,
   safeThemeId,
 } from "@/lib/themes";
 
-const COLOR_TOKEN_FIELDS: Array<{ key: keyof ThemeColorPalette; label: string; group: string }> = [
-  { key: "bgCanvas", label: "Page Canvas", group: "Surfaces" },
-  { key: "bgSurface", label: "Card / Surface", group: "Surfaces" },
-  { key: "bgSubtle", label: "Subtle / Image Well", group: "Surfaces" },
-  { key: "bgElevated", label: "Elevated / Popover", group: "Surfaces" },
-  { key: "textPrimary", label: "Primary Text", group: "Typography" },
-  { key: "textSecondary", label: "Secondary Text", group: "Typography" },
-  { key: "textMuted", label: "Muted Label", group: "Typography" },
-  { key: "borderDefault", label: "Hairline Border", group: "Borders" },
-  { key: "borderStrong", label: "Strong Border", group: "Borders" },
-  { key: "accentPrimary", label: "Primary Button / CTA", group: "Brand & Buttons" },
-  { key: "accentPrimaryHover", label: "Primary Button Hover", group: "Brand & Buttons" },
-  { key: "accentForeground", label: "Button Text", group: "Brand & Buttons" },
-  { key: "accentSecondary", label: "Highlight / Accent", group: "Brand & Buttons" },
-  { key: "statusSuccess", label: "Success Badge", group: "Status" },
-  { key: "statusWarning", label: "Warning / Flash", group: "Status" },
-  { key: "statusDanger", label: "Danger / Error", group: "Status" },
+const PREVIEW_CATEGORIES = [
+  { name: "Fast Chargers", count: "2 items", img: "/images/products/gan-charger-65w.webp" },
+  { name: "Power Banks", count: "2 items", img: "/images/products/magsafe-powerbank.webp" },
+  { name: "Cables & Adapters", count: "1 item", img: "/images/products/usb-c-cable-100w.webp" },
+  { name: "Audio & Earbuds", count: "1 item", img: "/images/products/anc-earbuds.webp" },
+  { name: "USB-C Hubs", count: "1 item", img: "/images/products/usb-c-hub-9in1.webp" },
+  { name: "Surge Protectors", count: "1 item", img: "/images/products/gan-power-strip.webp" },
 ];
 
 const PREVIEW_PRODUCTS = [
   {
-    title: "Anker Nano II 65W GaN Charger",
+    title: "Anker Nano II 65W GaN II 3-Port Fast Charger",
     brand: "Anker",
     price: "৳3,650",
+    compare: "৳4,200",
+    discount: "-13%",
     image: "/images/products/gan-charger-65w.webp",
   },
   {
-    title: "Ugreen Qi2 MagSafe 10K Pack",
+    title: "Ugreen Nexode Magnetic 10000mAh Qi2 Power Bank",
     brand: "Ugreen",
     price: "৳4,150",
+    compare: "৳4,800",
+    discount: "-14%",
     image: "/images/products/magsafe-powerbank.webp",
   },
   {
-    title: "Oraimo FreePods 4 ANC",
+    title: "Oraimo FreePods 4 Active Noise Cancelling Earbuds",
     brand: "Oraimo",
     price: "৳2,850",
+    compare: "৳3,400",
+    discount: "-16%",
     image: "/images/products/anc-earbuds.webp",
+  },
+  {
+    title: "Anker 737 PowerCore 24K 140W Power Bank",
+    brand: "Anker",
+    price: "৳12,900",
+    compare: "৳14,500",
+    discount: "-11%",
+    image: "/images/products/powercore-140w.webp",
   },
 ];
 
@@ -81,7 +83,6 @@ export default function AdminThemeStudioPage() {
   const [config, setConfig] = useState<StorefrontThemeConfig>(DEFAULT_THEME_CONFIG);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [activeTab, setActiveTab] = useState("presets");
   const [previewMode, setPreviewMode] = useState<"light" | "dark">("light");
 
   const loadTheme = useCallback(async () => {
@@ -110,34 +111,18 @@ export default function AdminThemeStudioPage() {
 
   const selectPreset = (presetId: StorefrontThemeId) => {
     const preset = THEME_PRESETS[presetId];
-    setConfig((prev) => ({
-      ...prev,
+    setConfig({
+      ...DEFAULT_THEME_CONFIG,
       activePreset: presetId,
-      heroStyle: preset.defaultHeroStyle,
-      headerStyle: preset.defaultHeaderStyle,
-      cardStyle: preset.defaultCardStyle,
+      heroStyle: "apple-editorial",
+      headerStyle: "minimal-glass",
+      cardStyle: "studio-clean",
       density: preset.defaultDensity,
       radiusPreset: preset.defaultRadius,
+      pageOverrides: {},
       lightOverrides: {},
       darkOverrides: {},
-    }));
-  };
-
-  const updateColorToken = (key: keyof ThemeColorPalette, value: string) => {
-    setConfig((prev) => {
-      if (previewMode === "dark") {
-        return { ...prev, darkOverrides: { ...prev.darkOverrides, [key]: value } };
-      }
-      return { ...prev, lightOverrides: { ...prev.lightOverrides, [key]: value } };
     });
-  };
-
-  const resetCurrentModeColors = () => {
-    setConfig((prev) =>
-      previewMode === "dark"
-        ? { ...prev, darkOverrides: {} }
-        : { ...prev, lightOverrides: {} }
-    );
   };
 
   const handleSave = async () => {
@@ -148,13 +133,13 @@ export default function AdminThemeStudioPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ group: "theme", data: config }),
       });
-      if (!res.ok) throw new Error("Failed to publish storefront theme");
+      if (!res.ok) throw new Error("Failed to publish theme");
       applyThemeLive(config);
       await refreshConfig();
       toast({
         type: "success",
-        title: "Storefront theme published",
-        description: `Active preset: ${THEME_PRESETS[safeThemeId(config.activePreset)].name}`,
+        title: "Theme published to Storefront",
+        description: `${THEME_PRESETS[safeThemeId(config.activePreset)].name} is now live.`,
       });
     } catch (err) {
       toast({
@@ -167,15 +152,21 @@ export default function AdminThemeStudioPage() {
     }
   };
 
-  const activePresetDef = THEME_PRESETS[safeThemeId(config.activePreset)];
-  const p = resolvePaletteForMode(config, safeThemeId(config.activePreset), previewMode);
-  const rad =
-    config.radiusPreset === "sharp" ? "3px" : config.radiusPreset === "rounded" ? "12px" : "6px";
+  const activeId = safeThemeId(config.activePreset);
+  const activePreset = THEME_PRESETS[activeId];
+  const palette = useMemo(
+    () => resolvePaletteForMode(config, activeId, previewMode),
+    [config, activeId, previewMode]
+  );
+  const previewVars = useMemo(
+    () => paletteToCssVars(palette, activePreset) as React.CSSProperties,
+    [palette, activePreset]
+  );
 
   return (
     <CrudPageShell
-      title="Storefront Theme Studio"
-      description="Preview real storefront UI live before publishing. Choose from 5 designer palettes, customize Light/Dark tokens, or assign per-page themes."
+      title="Theme Studio"
+      description="Select a color palette below to preview your exact storefront homepage live, then publish."
       breadcrumbs={[{ label: "Admin", href: "/admin" }, { label: "Theme Studio" }]}
       actions={
         <>
@@ -188,7 +179,7 @@ export default function AdminThemeStudioPage() {
           <Button
             variant="outline"
             size="sm"
-            onClick={() => setConfig(DEFAULT_THEME_CONFIG)}
+            onClick={() => selectPreset("stormy-morning")}
           >
             <RotateCcw className="h-3.5 w-3.5" />
             Reset Default
@@ -199,539 +190,301 @@ export default function AdminThemeStudioPage() {
         </>
       }
     >
-      <Tabs
-        activeTab={activeTab}
-        onChange={setActiveTab}
-        tabs={[
-          { id: "presets", label: "5 Designer Themes & Live UI Preview", icon: <Layout className="h-3.5 w-3.5" /> },
-          { id: "colors", label: "Full Color Token Editor (Light & Dark)", icon: <Sliders className="h-3.5 w-3.5" /> },
-          { id: "pages", label: "Per-Page Theme Mapper", icon: <Globe className="h-3.5 w-3.5" /> },
-        ]}
-      />
-
       {loading ? (
-        <div className="h-72 rounded-lg border border-border bg-surface animate-pulse" />
+        <div className="h-96 rounded-lg border border-border bg-surface animate-pulse" />
       ) : (
-        <>
-          {/* REAL LIVE INTERACTIVE STOREFRONT UI PREVIEW (Visible on Presets & Color Editor!) */}
-          {(activeTab === "presets" || activeTab === "colors") && (
-            <div className="overflow-hidden rounded-lg border border-border-strong bg-surface shadow-sm">
-              {/* Browser Chrome Bar */}
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-subtle/60 px-4 py-2.5">
-                <div className="flex items-center gap-2">
-                  <span className="h-2.5 w-2.5 rounded-full bg-border-strong" />
-                  <span className="h-2.5 w-2.5 rounded-full bg-border-strong" />
-                  <span className="h-2.5 w-2.5 rounded-full bg-border-strong" />
-                  <span className="ml-2 font-mono text-[11px] text-muted">
-                    Live Storefront Preview — {activePresetDef.name} ({config.heroStyle} / {config.cardStyle})
+        <div className="space-y-6">
+          {/* 5 Designer Palette Selector Cards */}
+          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-5">
+            {STOREFRONT_THEME_LIST.map((preset) => {
+              const selected = activeId === preset.id;
+              return (
+                <button
+                  key={preset.id}
+                  type="button"
+                  onClick={() => selectPreset(preset.id)}
+                  className={`group flex flex-col overflow-hidden rounded-lg border text-left transition-all ${
+                    selected
+                      ? "border-accent ring-2 ring-accent/25 bg-surface shadow-sm"
+                      : "border-border bg-surface hover:border-border-strong"
+                  }`}
+                >
+                  <div className="grid grid-cols-4 h-20 w-full">
+                    {preset.swatches.map((hex) => (
+                      <div
+                        key={hex}
+                        style={{ backgroundColor: hex }}
+                        className="flex items-end justify-center pb-1.5"
+                      >
+                        <span className="rounded bg-black/35 px-1 py-0.5 font-mono text-[8px] text-white">
+                          {hex}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="p-3 flex items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="text-xs font-bold text-primary truncate">{preset.name}</div>
+                      <div className="text-[10px] text-muted truncate">{preset.inspiration}</div>
+                    </div>
+                    {selected && (
+                      <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-accent text-accent-foreground">
+                        <Check className="h-3 w-3" />
+                      </span>
+                    )}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* FULL REAL STOREFRONT HOMEPAGE LIVE PREVIEW */}
+          <div className="overflow-hidden rounded-lg border border-border-strong bg-surface shadow-sm">
+            {/* Preview Browser Top Bar */}
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-subtle/60 px-4 py-2.5">
+              <div className="flex items-center gap-2">
+                <span className="h-2.5 w-2.5 rounded-full bg-border-strong" />
+                <span className="h-2.5 w-2.5 rounded-full bg-border-strong" />
+                <span className="h-2.5 w-2.5 rounded-full bg-border-strong" />
+                <span className="ml-2 font-mono text-[11px] text-muted">
+                  Full Homepage Live Preview — {activePreset.name} ({previewMode === "dark" ? "Dark Mode" : "Light Mode"})
+                </span>
+              </div>
+              <div className="inline-flex rounded-md border border-border bg-surface p-0.5">
+                <button
+                  type="button"
+                  onClick={() => setPreviewMode("light")}
+                  className={`inline-flex items-center gap-1 rounded-sm px-2.5 py-1 text-[11px] font-medium ${
+                    previewMode === "light"
+                      ? "bg-accent text-accent-foreground"
+                      : "text-secondary hover:text-primary"
+                  }`}
+                >
+                  <Sun className="h-3 w-3" /> Light Mode
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPreviewMode("dark")}
+                  className={`inline-flex items-center gap-1 rounded-sm px-2.5 py-1 text-[11px] font-medium ${
+                    previewMode === "dark"
+                      ? "bg-accent text-accent-foreground"
+                      : "text-secondary hover:text-primary"
+                  }`}
+                >
+                  <Moon className="h-3 w-3" /> Dark Mode
+                </button>
+              </div>
+            </div>
+
+            {/* 100% Exact Homepage Structure with Live Applied Palette Tokens */}
+            <div
+              style={previewVars}
+              data-radius={config.radiusPreset}
+              className="bg-canvas text-primary transition-colors duration-200"
+            >
+              {/* Exact Navbar Mirror */}
+              <div className="border-b border-border/80 bg-surface/95 px-6 h-16 flex items-center justify-between">
+                <div className="inline-flex items-center gap-2.5">
+                  <BrandIcon className="h-7 w-7" />
+                  <span
+                    className="text-[15px] font-bold tracking-tight text-primary"
+                    style={{ fontFamily: "var(--font-display, var(--font-sans))" }}
+                  >
+                    Volt<span style={{ color: "var(--accent-secondary)" }}>Gear</span>
                   </span>
                 </div>
-                <div className="inline-flex rounded-md border border-border bg-surface p-0.5">
-                  <button
-                    type="button"
-                    onClick={() => setPreviewMode("light")}
-                    className={`inline-flex items-center gap-1 rounded-sm px-2.5 py-1 text-[11px] font-medium ${
-                      previewMode === "light"
-                        ? "bg-accent text-accent-foreground"
-                        : "text-secondary hover:text-primary"
-                    }`}
-                  >
-                    <Sun className="h-3 w-3" /> Light
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setPreviewMode("dark")}
-                    className={`inline-flex items-center gap-1 rounded-sm px-2.5 py-1 text-[11px] font-medium ${
-                      previewMode === "dark"
-                        ? "bg-accent text-accent-foreground"
-                        : "text-secondary hover:text-primary"
-                    }`}
-                  >
-                    <Moon className="h-3 w-3" /> Dark
-                  </button>
+
+                <div className="hidden md:flex items-center gap-1 text-[13px] font-medium">
+                  <span className="rounded-md bg-subtle px-3 py-1.5 text-primary">Shop</span>
+                  <span className="rounded-md px-3 py-1.5 text-secondary">Categories</span>
+                  <span className="rounded-md px-3 py-1.5 text-accent-secondary">Flash Drop</span>
+                  <span className="rounded-md px-3 py-1.5 text-secondary">Guides</span>
+                  <span className="rounded-md px-3 py-1.5 text-secondary">Track Order</span>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <span className="inline-flex h-8 w-8 items-center justify-center rounded-md text-secondary">
+                    <Search className="h-4 w-4" />
+                  </span>
+                  <span className="text-xs font-medium text-secondary px-2">Sign In</span>
+                  <span className="inline-flex h-8 items-center gap-1.5 rounded-md bg-accent px-3 text-xs font-medium text-accent-foreground">
+                    <ShoppingBag className="h-3.5 w-3.5" />
+                    <span className="font-mono">2</span>
+                  </span>
                 </div>
               </div>
 
-              {/* Actual Rendered Storefront UI Stage */}
-              <div
-                style={{
-                  backgroundColor: p.bgCanvas,
-                  color: p.textPrimary,
-                  fontFamily: activePresetDef.fontBody,
-                }}
-                className="transition-colors duration-200"
-              >
-                {/* Live Mini Navbar */}
-                <div
-                  style={{
-                    backgroundColor: p.bgSurface,
-                    borderBottom: `1px solid ${p.borderDefault}`,
-                  }}
-                  className="flex items-center justify-between px-5 py-3"
-                >
-                  {config.headerStyle === "centered-editorial" ? (
-                    <>
-                      <div className="flex gap-4 text-[11px] font-medium" style={{ color: p.textSecondary }}>
-                        <span>Shop</span>
-                        <span>Categories</span>
-                        <span style={{ color: p.accentSecondary }}>Flash Drop</span>
-                      </div>
-                      <div className="text-xs font-bold tracking-tight" style={{ fontFamily: activePresetDef.fontDisplay }}>
-                        Volt<span style={{ color: p.accentSecondary }}>Gear</span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <Search className="h-3.5 w-3.5" style={{ color: p.textMuted }} />
-                        <span
-                          style={{
-                            backgroundColor: p.accentPrimary,
-                            color: p.accentForeground,
-                            borderRadius: rad,
-                          }}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 text-[10px] font-semibold"
-                        >
-                          <ShoppingBag className="h-3 w-3" /> 2
-                        </span>
-                      </div>
-                    </>
-                  ) : (
-                    <>
-                      <div className="text-xs font-bold tracking-tight" style={{ fontFamily: activePresetDef.fontDisplay }}>
-                        Volt<span style={{ color: p.accentSecondary }}>Gear</span>
-                      </div>
-                      <div className="hidden sm:flex gap-4 text-[11px] font-medium" style={{ color: p.textSecondary }}>
-                        <span style={{ color: p.textPrimary }}>Shop</span>
-                        <span>Categories</span>
-                        <span style={{ color: p.accentSecondary }}>Flash Drop</span>
-                        <span>Guides</span>
-                      </div>
-                      <div className="flex items-center gap-2.5">
-                        <Search className="h-3.5 w-3.5" style={{ color: p.textMuted }} />
-                        <span className="text-[11px]" style={{ color: p.textSecondary }}>Sign In</span>
-                        <span
-                          style={{
-                            backgroundColor: p.accentPrimary,
-                            color: p.accentForeground,
-                            borderRadius: rad,
-                          }}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 text-[10px] font-semibold"
-                        >
-                          <ShoppingBag className="h-3 w-3" /> 2
-                        </span>
-                      </div>
-                    </>
-                  )}
-                </div>
-
-                {/* Live Mini Hero + Product Grid */}
-                <div className="p-5 sm:p-6 space-y-6">
-                  {config.heroStyle === "apple-editorial" ? (
-                    <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
-                      <div className="md:col-span-5 space-y-2.5">
-                        <span
-                          style={{
-                            backgroundColor: p.bgSurface,
-                            borderColor: p.borderDefault,
-                            color: p.textSecondary,
-                          }}
-                          className="inline-block rounded-full border px-2.5 py-0.5 text-[10px] font-medium"
-                        >
-                          GaN PD 3.1 • Certified Hardware
-                        </span>
-                        <h3
-                          className="text-xl sm:text-2xl font-bold leading-tight tracking-tight"
-                          style={{ fontFamily: activePresetDef.fontDisplay }}
-                        >
-                          Engineered power for modern mobile hardware.
-                        </h3>
-                        <p className="text-xs leading-relaxed" style={{ color: p.textSecondary }}>
-                          Studio-grade chargers, 140W power banks &amp; ANC audio with official warranty.
-                        </p>
-                        <div className="flex gap-2 pt-1">
-                          <span
-                            style={{
-                              backgroundColor: p.accentPrimary,
-                              color: p.accentForeground,
-                              borderRadius: "999px",
-                            }}
-                            className="px-4 py-1.5 text-[11px] font-medium"
-                          >
-                            Shop Collection
-                          </span>
-                          <span
-                            style={{
-                              backgroundColor: p.bgSurface,
-                              borderColor: p.borderStrong,
-                              color: p.textPrimary,
-                              borderRadius: "999px",
-                            }}
-                            className="border px-3.5 py-1.5 text-[11px] font-medium"
-                          >
-                            Flash Drop
-                          </span>
-                        </div>
-                      </div>
-                      <div
-                        style={{ borderRadius: rad, borderColor: p.borderDefault, backgroundColor: p.bgSubtle }}
-                        className="md:col-span-7 overflow-hidden border"
-                      >
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src="/images/products/hero-flagship.webp"
-                          alt="Hero Preview"
-                          className="h-44 w-full object-cover"
-                        />
-                      </div>
+              {/* Exact Homepage Content */}
+              <div className="mx-auto max-w-6xl px-6 py-10 space-y-14">
+                {/* 1. Exact Hero Showcase */}
+                <section className="space-y-7">
+                  <div className="mx-auto max-w-2xl text-center space-y-4">
+                    <div className="inline-flex items-center gap-2 rounded-full border border-border bg-surface px-3.5 py-1 text-[11px] font-medium text-secondary">
+                      <span className="h-1.5 w-1.5 rounded-full bg-accent-secondary" />
+                      GaN PD 3.1 Architecture • Official Warranty Hardware
                     </div>
-                  ) : (
-                    <div
-                      style={{
-                        backgroundColor: p.bgSurface,
-                        borderColor: p.borderStrong,
-                        borderRadius: rad,
-                      }}
-                      className="grid grid-cols-1 md:grid-cols-12 overflow-hidden border"
+                    <h2
+                      className="text-3xl sm:text-4xl font-bold tracking-tight text-primary leading-[1.08]"
+                      style={{ fontFamily: "var(--font-display, var(--font-sans))" }}
                     >
-                      <div className="md:col-span-6 p-5 flex flex-col justify-center space-y-2.5">
-                        <span
-                          className="font-mono text-[10px] uppercase tracking-widest"
-                          style={{ color: p.accentSecondary }}
-                        >
-                          {activePresetDef.name} // {config.heroStyle}
-                        </span>
-                        <h3
-                          className="text-xl font-bold leading-tight"
-                          style={{ fontFamily: activePresetDef.fontDisplay }}
-                        >
-                          Precision power for everyday carry.
-                        </h3>
-                        <p className="text-xs" style={{ color: p.textSecondary }}>
-                          Authentic Anker, Ugreen, Baseus &amp; Oraimo hardware with serial warranty.
-                        </p>
-                        <div className="pt-1">
-                          <span
-                            style={{
-                              backgroundColor: p.accentPrimary,
-                              color: p.accentForeground,
-                              borderRadius: rad,
-                            }}
-                            className="inline-block px-4 py-1.5 text-[11px] font-semibold"
-                          >
-                            Explore Hardware →
-                          </span>
-                        </div>
-                      </div>
-                      <div className="md:col-span-6" style={{ backgroundColor: p.bgSubtle }}>
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src="/images/products/hero-flagship.webp"
-                          alt="Hero Preview"
-                          className="h-44 w-full object-cover"
-                        />
-                      </div>
+                      Engineered power for modern mobile hardware.
+                    </h2>
+                    <p className="mx-auto max-w-lg text-sm leading-relaxed text-secondary">
+                      Authentic GaN chargers, 140W laptop power banks, E-Marker USB-C cables, and
+                      active noise-cancelling audio — curated and serial-verified.
+                    </p>
+                    <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+                      <span className="inline-flex h-10 items-center gap-2 rounded-full bg-accent px-6 text-xs font-medium text-accent-foreground">
+                        Shop Collection
+                        <ArrowRight className="h-3.5 w-3.5" />
+                      </span>
+                      <span className="inline-flex h-10 items-center gap-2 rounded-full border border-border-strong bg-surface px-5 text-xs font-medium text-primary">
+                        Explore Flash Drop
+                      </span>
                     </div>
-                  )}
+                  </div>
 
-                  {/* Live 3-Product Preview Grid */}
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                    {PREVIEW_PRODUCTS.map((item) => (
+                  <div className="overflow-hidden rounded-lg border border-border bg-subtle">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src="/images/products/hero-flagship.webp"
+                      alt="Hero Showcase"
+                      className="aspect-[16/7] w-full object-cover"
+                    />
+                  </div>
+                </section>
+
+                {/* 2. Shop by Category */}
+                <section className="space-y-4">
+                  <div className="flex items-end justify-between">
+                    <div>
+                      <h3 className="text-base font-semibold tracking-tight text-primary">
+                        Shop by Category
+                      </h3>
+                      <p className="text-xs text-muted">
+                        Engineered accessories organized by hardware class
+                      </p>
+                    </div>
+                    <span className="text-xs font-medium text-secondary">All categories →</span>
+                  </div>
+                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+                    {PREVIEW_CATEGORIES.map((cat) => (
                       <div
-                        key={item.title}
-                        style={{
-                          backgroundColor:
-                            config.cardStyle === "studio-clean" ? "transparent" : p.bgSurface,
-                          border:
-                            config.cardStyle === "studio-clean"
-                              ? "none"
-                              : `1px solid ${p.borderDefault}`,
-                          borderRadius: rad,
-                        }}
-                        className="overflow-hidden flex flex-col"
+                        key={cat.name}
+                        className="rounded-lg border border-border bg-surface p-3"
                       >
-                        <div
-                          style={{ backgroundColor: p.bgSubtle, borderRadius: rad }}
-                          className="relative aspect-[4/3] overflow-hidden"
-                        >
+                        <div className="aspect-[4/3] overflow-hidden rounded-sm bg-subtle mb-2">
                           {/* eslint-disable-next-line @next/next/no-img-element */}
                           <img
-                            src={item.image}
-                            alt={item.title}
+                            src={cat.img}
+                            alt={cat.name}
                             className="h-full w-full object-cover"
                           />
-                          {config.cardStyle === "studio-clean" && (
-                            <span
-                              style={{
-                                backgroundColor: p.bgSurface,
-                                color: p.textPrimary,
-                                borderColor: p.borderDefault,
-                              }}
-                              className="absolute bottom-2 right-2 inline-flex h-7 w-7 items-center justify-center rounded-full border shadow-xs"
-                            >
-                              <Plus className="h-3.5 w-3.5" />
-                            </span>
-                          )}
                         </div>
-                        <div className={config.cardStyle === "studio-clean" ? "pt-2.5" : "p-3"}>
-                          <div className="text-[10px] font-mono uppercase" style={{ color: p.textMuted }}>
-                            {item.brand}
+                        <div className="text-xs font-semibold text-primary truncate">{cat.name}</div>
+                        <div className="font-mono text-[10px] text-muted">{cat.count}</div>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+
+                {/* 3. Flash Sale Strip */}
+                <section className="rounded-lg border border-border-strong bg-surface p-5 space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
+                    <div className="flex items-center gap-2">
+                      <Zap className="h-4 w-4 text-accent-secondary" />
+                      <h3 className="text-base font-semibold text-primary">
+                        Power Hardware Flash Drop
+                      </h3>
+                    </div>
+                    <div className="flex items-center gap-1.5 font-mono text-xs text-primary">
+                      <span className="rounded-sm border border-border-strong bg-canvas px-2 py-0.5">06D</span>
+                      <span className="rounded-sm border border-border-strong bg-canvas px-2 py-0.5">14H</span>
+                      <span className="rounded-sm border border-border-strong bg-canvas px-2 py-0.5">32M</span>
+                    </div>
+                  </div>
+
+                  {/* 4. Product Cards Grid (Exact Studio Clean Structure) */}
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                    {PREVIEW_PRODUCTS.map((prod) => (
+                      <div key={prod.title} className="flex flex-col">
+                        <div className="relative aspect-[4/3] overflow-hidden rounded-lg bg-subtle">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={prod.image}
+                            alt={prod.title}
+                            className="h-full w-full object-cover"
+                          />
+                          <div className="absolute left-2.5 top-2.5 flex gap-1.5">
+                            <span className="rounded-full bg-accent-secondary px-2 py-0.5 text-[10px] font-semibold text-white">
+                              Flash
+                            </span>
+                            <span className="rounded-full bg-surface/90 px-2 py-0.5 text-[10px] font-semibold text-primary">
+                              {prod.discount}
+                            </span>
                           </div>
-                          <div className="text-xs font-semibold truncate mt-0.5">{item.title}</div>
-                          <div className="mt-1.5 flex items-center justify-between">
-                            <span className="text-xs font-bold tabular-nums">{item.price}</span>
-                            {config.cardStyle !== "studio-clean" && (
-                              <span
-                                style={{
-                                  backgroundColor: p.accentPrimary,
-                                  color: p.accentForeground,
-                                  borderRadius: rad,
-                                }}
-                                className="px-2.5 py-0.5 text-[10px] font-semibold"
-                              >
-                                Add
-                              </span>
-                            )}
+                          <span className="absolute bottom-2.5 right-2.5 inline-flex h-8 w-8 items-center justify-center rounded-full border border-border bg-surface text-primary shadow-xs">
+                            <Plus className="h-4 w-4" />
+                          </span>
+                        </div>
+                        <div className="pt-3">
+                          <div className="text-[11px] font-medium text-muted">{prod.brand}</div>
+                          <div className="mt-0.5 line-clamp-2 text-xs font-semibold text-primary">
+                            {prod.title}
+                          </div>
+                          <div className="mt-1.5 flex items-baseline gap-2">
+                            <span className="text-sm font-semibold text-primary tabular-nums">
+                              {prod.price}
+                            </span>
+                            <span className="text-xs text-muted line-through tabular-nums">
+                              {prod.compare}
+                            </span>
                           </div>
                         </div>
                       </div>
                     ))}
                   </div>
-                </div>
-              </div>
-            </div>
-          )}
+                </section>
 
-          {/* TAB 1: 5 DESIGNER PALETTE CARDS + LAYOUT OVERRIDES */}
-          {activeTab === "presets" && (
-            <div className="space-y-6">
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-5">
-                {STOREFRONT_THEME_LIST.map((preset) => {
-                  const selected = safeThemeId(config.activePreset) === preset.id;
-                  return (
-                    <button
-                      key={preset.id}
-                      type="button"
-                      onClick={() => selectPreset(preset.id)}
-                      className={`group flex flex-col overflow-hidden rounded-lg border text-left transition-all ${
-                        selected
-                          ? "border-accent ring-2 ring-accent/25 bg-surface"
-                          : "border-border bg-surface hover:border-border-strong"
-                      }`}
-                    >
-                      {/* Crisp 4-Swatch Designer Palette Strip (matching uploaded palette cards) */}
-                      <div className="grid grid-cols-4 h-24 w-full">
-                        {preset.swatches.map((hex) => (
-                          <div
-                            key={hex}
-                            style={{ backgroundColor: hex }}
-                            className="flex items-end justify-center pb-1.5"
-                          >
-                            <span className="rounded bg-black/35 px-1 py-0.5 font-mono text-[8px] text-white">
-                              {hex}
-                            </span>
-                          </div>
-                        ))}
-                      </div>
-
-                      <div className="p-3.5 flex-1 flex flex-col space-y-1.5">
-                        <div className="flex items-center justify-between gap-1">
-                          <span className="text-xs font-bold text-primary">{preset.name}</span>
-                          {selected && (
-                            <span className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-accent text-accent-foreground">
-                              <Check className="h-2.5 w-2.5" />
-                            </span>
-                          )}
-                        </div>
-                        <p className="text-[11px] text-secondary leading-snug">{preset.tagline}</p>
-                        <div className="pt-1.5 mt-auto">
-                          <Badge variant="neutral">{preset.inspiration}</Badge>
-                        </div>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-
-              {/* Structural Layout Controls */}
-              <div className="rounded-lg border border-border bg-surface p-5 space-y-4">
-                <div>
-                  <h3 className="text-sm font-semibold text-primary">
-                    Structural Layout Overrides
-                  </h3>
-                  <p className="text-xs text-muted">
-                    Mix and match Hero architecture, Header navigation, Product Card geometry, and Radius — reflected live in the preview above.
-                  </p>
-                </div>
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
-                  <Select
-                    label="Hero Layout"
-                    value={config.heroStyle}
-                    onChange={(e) =>
-                      setConfig({ ...config, heroStyle: e.target.value as HeroLayoutStyle })
-                    }
-                    options={[
-                      { value: "apple-editorial", label: "Apple Editorial Center" },
-                      { value: "split-telemetry", label: "Split Hardware Showcase" },
-                      { value: "luxury-asymmetric", label: "Editorial Asymmetric" },
-                      { value: "swiss-grid", label: "Swiss Industrial Grid" },
-                      { value: "retail-showcase", label: "Retail Conversion Banner" },
-                    ]}
-                  />
-                  <Select
-                    label="Header Navigation"
-                    value={config.headerStyle}
-                    onChange={(e) =>
-                      setConfig({ ...config, headerStyle: e.target.value as HeaderLayoutStyle })
-                    }
-                    options={[
-                      { value: "minimal-glass", label: "Minimal Single-Row" },
-                      { value: "classic-two-row", label: "Two-Row with Categories" },
-                      { value: "centered-editorial", label: "Centered Brand Editorial" },
-                    ]}
-                  />
-                  <Select
-                    label="Product Card Design"
-                    value={config.cardStyle}
-                    onChange={(e) =>
-                      setConfig({ ...config, cardStyle: e.target.value as ProductCardLayoutStyle })
-                    }
-                    options={[
-                      { value: "studio-clean", label: "Studio Clean (Apple)" },
-                      { value: "spec-bordered", label: "Spec Bordered (Anker)" },
-                      { value: "editorial-airy", label: "Editorial Airy (Bellroy)" },
-                      { value: "retail-bold", label: "Retail Bold CTA" },
-                    ]}
-                  />
-                  <Select
-                    label="Border Radius"
-                    value={config.radiusPreset}
-                    onChange={(e) =>
-                      setConfig({
-                        ...config,
-                        radiusPreset: e.target.value as "sharp" | "balanced" | "rounded",
-                      })
-                    }
-                    options={[
-                      { value: "sharp", label: "Sharp (2px–4px)" },
-                      { value: "balanced", label: "Balanced (4px–10px)" },
-                      { value: "rounded", label: "Rounded (6px–16px)" },
-                    ]}
-                  />
-                  <Select
-                    label="Spacing Density"
-                    value={config.density}
-                    onChange={(e) =>
-                      setConfig({ ...config, density: e.target.value as UiDensity })
-                    }
-                    options={[
-                      { value: "compact", label: "Compact" },
-                      { value: "comfortable", label: "Comfortable" },
-                      { value: "spacious", label: "Spacious" },
-                    ]}
-                  />
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* TAB 2: GRANULAR LIGHT & DARK COLOR TOKEN EDITOR */}
-          {activeTab === "colors" && (
-            <div className="rounded-lg border border-border bg-surface p-5 space-y-5">
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
-                <div>
-                  <h2 className="text-sm font-semibold text-primary">
-                    Editing {previewMode === "dark" ? "Dark Mode" : "Light Mode"} Color Tokens — {activePresetDef.name}
-                  </h2>
-                  <p className="text-xs text-muted">
-                    Adjust any token below and watch the live storefront preview above update instantly.
-                  </p>
-                </div>
-                <Button variant="outline" size="sm" onClick={resetCurrentModeColors}>
-                  Reset {previewMode} colors
-                </Button>
-              </div>
-
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                {COLOR_TOKEN_FIELDS.map((field) => {
-                  const val = p[field.key];
-                  return (
-                    <div
-                      key={field.key}
-                      className="flex items-center justify-between gap-3 rounded-md border border-border bg-canvas p-3"
-                    >
-                      <div className="min-w-0">
-                        <div className="text-[10px] font-mono uppercase text-muted">
-                          {field.group}
-                        </div>
-                        <div className="text-xs font-medium text-primary truncate">
-                          {field.label}
-                        </div>
-                        <div className="font-mono text-[11px] text-secondary">{val}</div>
-                      </div>
-                      <input
-                        type="color"
-                        value={val.startsWith("#") ? val : "#384959"}
-                        onChange={(e) => updateColorToken(field.key, e.target.value)}
-                        className="h-9 w-11 shrink-0 cursor-pointer rounded-sm border border-border-strong bg-surface p-0.5"
-                      />
+                {/* 5. Authenticity & Warranty Bar */}
+                <section className="grid grid-cols-1 gap-3 sm:grid-cols-3 rounded-lg border border-border bg-surface p-5">
+                  <div className="flex items-start gap-3">
+                    <ShieldCheck className="h-5 w-5 text-primary shrink-0 mt-0.5" />
+                    <div>
+                      <h4 className="text-xs font-semibold text-primary">Verified Official Warranty</h4>
+                      <p className="mt-0.5 text-xs text-muted">
+                        Serial-tracked invoices for fast replacement support.
+                      </p>
                     </div>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-
-          {/* TAB 3: PER-PAGE THEME OVERRIDE MAPPER */}
-          {activeTab === "pages" && (
-            <div className="rounded-lg border border-border bg-surface p-5 space-y-4">
-              <div>
-                <h2 className="text-sm font-semibold text-primary">
-                  Per-Page Storefront Theme Overrides
-                </h2>
-                <p className="text-xs text-muted">
-                  Assign a distinct palette to individual storefront routes (e.g. Chili Editorial on Flash Sale, Lush Forest on Blog).
-                </p>
-              </div>
-              <div className="divide-y divide-border rounded-md border border-border">
-                {STOREFRONT_PAGE_ROUTES.map((route) => {
-                  const assigned = config.pageOverrides[route.path] || "";
-                  return (
-                    <div
-                      key={route.path}
-                      className="flex flex-col gap-2 p-3.5 sm:flex-row sm:items-center sm:justify-between"
-                    >
-                      <div>
-                        <div className="text-xs font-semibold text-primary">{route.label}</div>
-                        <div className="font-mono text-[11px] text-muted">{route.path}</div>
-                      </div>
-                      <Select
-                        value={assigned}
-                        onChange={(e) => {
-                          const val = e.target.value as StorefrontThemeId | "";
-                          setConfig((prev) => {
-                            const next = { ...prev.pageOverrides };
-                            if (!val) delete next[route.path];
-                            else next[route.path] = val;
-                            return { ...prev, pageOverrides: next };
-                          });
-                        }}
-                        className="w-full sm:w-64"
-                        options={[
-                          {
-                            value: "",
-                            label: `Inherit Global (${activePresetDef.name})`,
-                          },
-                          ...STOREFRONT_THEME_LIST.map((t) => ({
-                            value: t.id,
-                            label: `${t.name} (${t.inspiration})`,
-                          })),
-                        ]}
-                      />
+                  </div>
+                  <div className="flex items-start gap-3">
+                    <Truck className="h-5 w-5 text-primary shrink-0 mt-0.5" />
+                    <div>
+                      <h4 className="text-xs font-semibold text-primary">Express Nationwide Courier</h4>
+                      <p className="mt-0.5 text-xs text-muted">
+                        Same-day Dhaka metro delivery and tracked nationwide shipping.
+                      </p>
                     </div>
-                  );
-                })}
+                  </div>
+                  <div className="flex items-start gap-3">
+                    <Headphones className="h-5 w-5 text-primary shrink-0 mt-0.5" />
+                    <div>
+                      <h4 className="text-xs font-semibold text-primary">Technical Spec Assistance</h4>
+                      <p className="mt-0.5 text-xs text-muted">
+                        Verified USB-C PD, PPS, and Qi2 compatibility guidance.
+                      </p>
+                    </div>
+                  </div>
+                </section>
+              </div>
+
+              {/* Footer Mirror */}
+              <div className="border-t border-border bg-surface px-6 py-6 text-center text-[11px] text-muted">
+                © {new Date().getFullYear()} VoltGear. Certified Mobile Hardware &amp; Official Warranty.
               </div>
             </div>
-          )}
-        </>
+          </div>
+        </div>
       )}
     </CrudPageShell>
   );
