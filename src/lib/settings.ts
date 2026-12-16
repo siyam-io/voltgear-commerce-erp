@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { CurrencyConfig, DEFAULT_CURRENCY } from "@/lib/currency";
-import { cachedQuery } from "@/lib/cache";
+import { cachedQuery, CACHE_TAGS } from "@/lib/cache";
 import { DEFAULT_THEME_CONFIG, StorefrontThemeConfig } from "@/lib/themes";
 
 export interface BrandingSettings {
@@ -172,7 +172,10 @@ export const DEFAULT_SETTINGS: AllSiteSettings = {
 };
 
 export async function getSiteSettings(): Promise<AllSiteSettings> {
-  return cachedQuery("settings:all", 60_000, async () => {
+  return cachedQuery(
+    "settings:all",
+    60_000,
+    async () => {
     try {
       const rows = await prisma.siteSetting.findMany();
       const map = new Map(rows.map((r) => [r.group, r.data as Record<string, unknown>]));
@@ -211,11 +214,16 @@ export async function getSiteSettings(): Promise<AllSiteSettings> {
     } catch {
       return DEFAULT_SETTINGS;
     }
-  });
+  },
+  [CACHE_TAGS.settings]
+  );
 }
 
 export async function getPublicSiteConfig() {
-  return cachedQuery("settings:public", 60_000, async () => {
+  return cachedQuery(
+    "settings:public",
+    60_000,
+    async () => {
     const [settings, socialLinks, shippingMethods] = await Promise.all([
       getSiteSettings(),
       prisma.socialLink
@@ -262,5 +270,7 @@ export async function getPublicSiteConfig() {
       socialLinks,
       shippingMethods,
     };
-  });
+  },
+  [CACHE_TAGS.settings]
+  );
 }

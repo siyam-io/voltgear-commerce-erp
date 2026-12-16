@@ -3,7 +3,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { requirePermission } from "@/lib/rbac";
 import { logAudit } from "@/lib/audit";
-import { invalidateCache } from "@/lib/cache";
+import { CACHE_TAGS, revalidateStorefrontTags } from "@/lib/cache";
 import { slugify } from "@/lib/utils";
 
 const categorySchema = z.object({
@@ -16,6 +16,9 @@ const categorySchema = z.object({
   isActive: z.boolean().default(true),
   seoTitle: z.string().optional().nullable(),
   seoDescription: z.string().optional().nullable(),
+  metaTitle: z.string().optional().nullable(),
+  metaDescription: z.string().optional().nullable(),
+  ogImage: z.string().optional().nullable(),
 });
 
 export async function GET() {
@@ -54,8 +57,11 @@ export async function POST(req: NextRequest) {
         parentId: parsed.data.parentId || null,
         sortOrder: parsed.data.sortOrder,
         isActive: parsed.data.isActive,
-        seoTitle: parsed.data.seoTitle || null,
-        seoDescription: parsed.data.seoDescription || null,
+        seoTitle: parsed.data.metaTitle || parsed.data.seoTitle || null,
+        seoDescription: parsed.data.metaDescription || parsed.data.seoDescription || null,
+        metaTitle: parsed.data.metaTitle || parsed.data.seoTitle || null,
+        metaDescription: parsed.data.metaDescription || parsed.data.seoDescription || null,
+        ogImage: parsed.data.ogImage || null,
       },
     });
 
@@ -71,7 +77,7 @@ export async function POST(req: NextRequest) {
       req,
     });
 
-    invalidateCache("storefront:");
+    revalidateStorefrontTags([CACHE_TAGS.categories, CACHE_TAGS.products], "storefront:");
     return NextResponse.json({ category: created }, { status: 201 });
   } catch (err) {
     console.error("[POST /api/admin/categories]", err);

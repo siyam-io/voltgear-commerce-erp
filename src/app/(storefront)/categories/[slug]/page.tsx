@@ -1,12 +1,53 @@
 import React from "react";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { buildMetadata } from "@/lib/seo";
+import { buildBreadcrumbSchema, buildItemListSchema } from "@/lib/structured-data";
+import { JsonLd } from "@/components/shared/JsonLd";
 import { ProductCard } from "@/components/shared/ProductCard";
 import { Breadcrumb, EmptyState } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  const category = await prisma.category.findUnique({
+    where: { slug },
+    select: {
+      name: true,
+      slug: true,
+      description: true,
+      image: true,
+      seoTitle: true,
+      seoDescription: true,
+      metaTitle: true,
+      metaDescription: true,
+      ogImage: true,
+    },
+  });
+
+  if (!category) {
+    return buildMetadata({ title: "Category Not Found", path: `/categories/${slug}`, noIndex: true });
+  }
+
+  return buildMetadata({
+    title: category.metaTitle || category.seoTitle || category.name,
+    description:
+      category.metaDescription ||
+      category.seoDescription ||
+      category.description ||
+      `Shop authentic ${category.name} with verified official warranty and fast nationwide shipping.`,
+    image: category.ogImage || category.image,
+    path: `/categories/${category.slug}`,
+  });
+}
 
 export default async function CategoryDetailPage({
   params,
@@ -62,8 +103,27 @@ export default async function CategoryDetailPage({
 
   const totalPages = Math.max(1, Math.ceil(total / limit));
 
+  const breadcrumbSchema = buildBreadcrumbSchema([
+    { name: "Home", url: "/" },
+    { name: "Categories", url: "/categories" },
+    { name: category.name, url: `/categories/${category.slug}` },
+  ]);
+
+  const itemListSchema = buildItemListSchema({
+    name: `${category.name} Products`,
+    url: `/categories/${category.slug}`,
+    items: products.map((p) => ({
+      name: p.title,
+      url: `/products/${p.slug}`,
+      image: p.images[0] || null,
+      price: p.flashSaleItems[0]?.flashPrice ?? p.basePrice,
+    })),
+  });
+
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 space-y-6">
+      <JsonLd data={[breadcrumbSchema, itemListSchema]} />
+
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div className="space-y-1.5">
           <Breadcrumb
@@ -74,10 +134,12 @@ export default async function CategoryDetailPage({
             ]}
           />
           <h1 className="text-2xl font-bold tracking-tight text-primary">{category.name}</h1>
-          {category.description && <p className="text-xs text-muted max-w-2xl">{category.description}</p>}
+          {category.description && (
+            <p className="text-xs text-muted max-w-2xl">{category.description}</p>
+          )}
         </div>
 
-        <div className="flex items-center gap-1.5 text-xs">
+        <nav aria-label="Sort products" className="flex items-center gap-1.5 text-xs">
           {[
             { key: "newest", label: "Newest" },
             { key: "price_asc", label: "Price: Low-High" },
@@ -86,6 +148,7 @@ export default async function CategoryDetailPage({
             <Link
               key={opt.key}
               href={`/categories/${slug}?sort=${opt.key}`}
+              aria-current={sort === opt.key ? "page" : undefined}
               className={`rounded-md border px-2.5 py-1.5 font-medium ${
                 sort === opt.key
                   ? "border-accent bg-accent text-accent-foreground"
@@ -95,11 +158,14 @@ export default async function CategoryDetailPage({
               {opt.label}
             </Link>
           ))}
-        </div>
+        </nav>
       </div>
 
       {products.length === 0 ? (
-        <EmptyState title="No products in this category yet" description="Check back soon for new stock." />
+        <EmptyState
+          title="No products in this category yet"
+          description="Check back soon for new stock."
+        />
       ) : (
         <>
           <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
@@ -125,7 +191,10 @@ export default async function CategoryDetailPage({
           </div>
 
           {totalPages > 1 && (
-            <div className="flex items-center justify-between border-t border-border pt-4 text-xs">
+            <nav
+              aria-label="Pagination"
+              className="flex items-center justify-between border-t border-border pt-4 text-xs"
+            >
               <span className="text-muted tabular-nums">
                 Page {page} of {totalPages} ({total} items)
               </span>
@@ -147,7 +216,7 @@ export default async function CategoryDetailPage({
                   </Link>
                 )}
               </div>
-            </div>
+            </nav>
           )}
         </>
       )}

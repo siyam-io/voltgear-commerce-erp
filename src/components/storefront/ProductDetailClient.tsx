@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { ShieldCheck, ShoppingBag, Zap, Star, CheckCircle2 } from "lucide-react";
 import { CurrencyDisplay } from "@/components/shared/CurrencyDisplay";
@@ -169,27 +170,40 @@ export function ProductDetailClient({ product }: { product: ProductDetailPayload
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
         {/* Gallery */}
         <div className="lg:col-span-6 space-y-3">
-          <div className="aspect-[4/3] overflow-hidden rounded-lg border border-border bg-surface">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
+          <div className="relative aspect-[4/3] overflow-hidden rounded-lg border border-border bg-surface">
+            <Image
               src={activeImage || `/api/placeholder?title=${encodeURIComponent(product.title)}`}
-              alt={product.title}
-              className="h-full w-full object-cover"
+              alt={`${product.brandName ? `${product.brandName} ` : ""}${product.title}`}
+              fill
+              priority
+              fetchPriority="high"
+              unoptimized={!activeImage || activeImage.startsWith("/api/placeholder")}
+              sizes="(max-width: 1024px) 100vw, 50vw"
+              className="object-cover"
             />
           </div>
           {allImages.length > 1 && (
-            <div className="flex gap-2 overflow-x-auto">
-              {allImages.map((img) => (
+            <div className="flex gap-2 overflow-x-auto" role="group" aria-label="Product gallery thumbnails">
+              {allImages.map((img, idx) => (
                 <button
                   key={img}
                   type="button"
                   onClick={() => setActiveImage(img)}
-                  className={`h-16 w-20 shrink-0 overflow-hidden rounded-md border ${
-                    activeImage === img ? "border-accent" : "border-border"
+                  aria-label={`View image ${idx + 1} of ${product.title}`}
+                  aria-pressed={activeImage === img}
+                  className={`relative h-16 w-20 shrink-0 overflow-hidden rounded-md border ${
+                    activeImage === img ? "border-accent ring-1 ring-accent" : "border-border"
                   }`}
                 >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={img} alt="Thumbnail" className="h-full w-full object-cover" />
+                  <Image
+                    src={img}
+                    alt={`${product.title} — angle ${idx + 1}`}
+                    fill
+                    loading="lazy"
+                    unoptimized={img.startsWith("/api/placeholder")}
+                    sizes="80px"
+                    className="object-cover"
+                  />
                 </button>
               ))}
             </div>
@@ -250,6 +264,7 @@ export function ProductDetailClient({ product }: { product: ProductDetailPayload
                   <button
                     key={v.id}
                     type="button"
+                    aria-pressed={selected}
                     onClick={() => handleVariantSelect(v)}
                     className={`rounded-md border p-3 text-left transition-colors ${
                       selected
@@ -278,14 +293,21 @@ export function ProductDetailClient({ product }: { product: ProductDetailPayload
             <div className="inline-flex h-11 items-center rounded-md border border-border-strong bg-surface">
               <button
                 type="button"
+                aria-label="Decrease quantity"
                 onClick={() => setQty((q) => Math.max(1, q - 1))}
                 className="px-3 text-sm font-medium text-secondary hover:text-primary"
               >
                 -
               </button>
-              <span className="w-8 text-center text-sm font-semibold tabular-nums">{qty}</span>
+              <span
+                aria-live="polite"
+                className="w-8 text-center text-sm font-semibold tabular-nums"
+              >
+                {qty}
+              </span>
               <button
                 type="button"
+                aria-label="Increase quantity"
                 onClick={() =>
                   setQty((q) => Math.min(selectedVariant?.stock || 1, q + 1))
                 }
@@ -326,36 +348,6 @@ export function ProductDetailClient({ product }: { product: ProductDetailPayload
               )}
             </div>
           </div>
-        </div>
-      </div>
-
-      {/* Description & Technical Specs Table */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <div className="lg:col-span-6 rounded-lg border border-border bg-surface p-5 space-y-3">
-          <h2 className="text-sm font-semibold uppercase tracking-wider text-primary">
-            Hardware Overview
-          </h2>
-          <p className="text-sm leading-relaxed text-secondary whitespace-pre-line">
-            {product.description}
-          </p>
-        </div>
-
-        <div className="lg:col-span-6 rounded-lg border border-border bg-surface overflow-hidden">
-          <div className="border-b border-border bg-subtle/50 px-5 py-3 text-sm font-semibold uppercase tracking-wider text-primary">
-            Technical Specifications
-          </div>
-          <table className="w-full text-left text-xs">
-            <tbody className="divide-y divide-border">
-              {product.specs.map((sp, i) => (
-                <tr key={i}>
-                  <td className="w-2/5 bg-subtle/20 px-5 py-2.5 font-medium text-secondary">
-                    {sp.key}
-                  </td>
-                  <td className="px-5 py-2.5 font-mono text-primary">{sp.value}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
         </div>
       </div>
 

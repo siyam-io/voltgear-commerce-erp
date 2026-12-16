@@ -3,7 +3,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { requirePermission } from "@/lib/rbac";
 import { logAudit } from "@/lib/audit";
-import { invalidateCache } from "@/lib/cache";
+import { CACHE_TAGS, revalidateStorefrontTags } from "@/lib/cache";
 import { slugify } from "@/lib/utils";
 
 const variantSchema = z.object({
@@ -40,6 +40,9 @@ const productSchema = z.object({
   featured: z.boolean().default(false),
   isActive: z.boolean().default(true),
   tags: z.array(z.string()).default([]),
+  metaTitle: z.string().optional().nullable(),
+  metaDescription: z.string().optional().nullable(),
+  ogImage: z.string().optional().nullable(),
   variants: z.array(variantSchema).min(1),
 });
 
@@ -97,6 +100,9 @@ export async function POST(req: NextRequest) {
           featured: d.featured,
           isActive: d.isActive,
           tags: d.tags,
+          metaTitle: d.metaTitle || null,
+          metaDescription: d.metaDescription || null,
+          ogImage: d.ogImage || null,
           variants: {
             create: d.variants.map((v) => ({
               name: v.name,
@@ -150,7 +156,7 @@ export async function POST(req: NextRequest) {
       req,
     });
 
-    invalidateCache("storefront:");
+    revalidateStorefrontTags([CACHE_TAGS.products, CACHE_TAGS.categories], "storefront:");
     return NextResponse.json({ product: created }, { status: 201 });
   } catch (err) {
     console.error("[POST /api/admin/products]", err);

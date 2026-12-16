@@ -3,6 +3,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { requirePermission } from "@/lib/rbac";
 import { logAudit } from "@/lib/audit";
+import { CACHE_TAGS, revalidateStorefrontTags } from "@/lib/cache";
 import { slugify } from "@/lib/utils";
 
 const flashSaleSchema = z.object({
@@ -92,6 +93,7 @@ export async function POST(req: NextRequest) {
       req,
     });
 
+    revalidateStorefrontTags([CACHE_TAGS.flashSales, CACHE_TAGS.products], "storefront:");
     return NextResponse.json({ flashSale: created }, { status: 201 });
   } catch (err) {
     console.error("[POST /api/admin/flash-sales]", err);

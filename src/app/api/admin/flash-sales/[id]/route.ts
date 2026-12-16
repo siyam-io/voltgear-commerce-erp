@@ -3,6 +3,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { requirePermission } from "@/lib/rbac";
 import { logAudit } from "@/lib/audit";
+import { CACHE_TAGS, revalidateStorefrontTags } from "@/lib/cache";
 
 const patchSchema = z.object({
   title: z.string().min(2).optional(),
@@ -80,6 +81,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
       req,
     });
 
+    revalidateStorefrontTags([CACHE_TAGS.flashSales, CACHE_TAGS.products], "storefront:");
     return NextResponse.json({ flashSale: updated });
   } catch {
     return NextResponse.json({ error: "Failed to update flash sale" }, { status: 400 });
@@ -107,5 +109,6 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
     req,
   });
 
+  revalidateStorefrontTags([CACHE_TAGS.flashSales, CACHE_TAGS.products], "storefront:");
   return NextResponse.json({ ok: true });
 }

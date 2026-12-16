@@ -1,325 +1,252 @@
-"use client";
+import React, { Suspense } from "react";
+import type { Metadata } from "next";
+import { Prisma } from "@prisma/client";
+import { prisma } from "@/lib/prisma";
+import { cachedQuery, CACHE_TAGS } from "@/lib/cache";
+import { buildMetadata } from "@/lib/seo";
+import { buildBreadcrumbSchema, buildItemListSchema } from "@/lib/structured-data";
+import { JsonLd } from "@/components/shared/JsonLd";
+import { ProductCardData } from "@/components/shared/ProductCard";
+import { ProductsCatalogClient } from "@/components/storefront/ProductsCatalogClient";
+import { Skeleton } from "@/components/ui";
 
-import React, { Suspense, useCallback, useEffect, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
-import { SlidersHorizontal, Search, ChevronLeft, ChevronRight } from "lucide-react";
-import { ProductCard, ProductCardData } from "@/components/shared/ProductCard";
-import { Breadcrumb, Button, Input, Select, Checkbox, Skeleton, EmptyState } from "@/components/ui";
+export const dynamic = "force-dynamic";
 
-interface Facets {
-  categories: Array<{ slug: string; name: string; count: number }>;
-  brands: Array<{ slug: string; name: string; count: number }>;
-  connectors: string[];
+interface SearchParamsShape {
+  q?: string;
+  category?: string;
+  brand?: string;
+  connector?: string;
+  minPrice?: string;
+  maxPrice?: string;
+  inStock?: string;
+  flash?: string;
+  sort?: string;
+  page?: string;
 }
 
-interface Pagination {
-  page: number;
-  limit: number;
-  total: number;
-  totalPages: number;
-}
+export async function generateMetadata({
+  searchParams,
+}: {
+  searchParams: Promise<SearchParamsShape>;
+}): Promise<Metadata> {
+  const sp = await searchParams;
+  const titleParts: string[] = [];
+  if (sp.q) titleParts.push(`Search "${sp.q}"`);
+  if (sp.category) titleParts.push(sp.category.replace(/-/g, " "));
+  if (sp.brand) titleParts.push(sp.brand.replace(/-/g, " "));
 
-function ProductsCatalogInner() {
-  const router = useRouter();
-  const sp = useSearchParams();
+  const title =
+    titleParts.length > 0 ? `${titleParts.join(" — ")} | Catalog` : "All Accessories & Gadgets";
 
-  // All query state mirrors URL search params (backend is the sole source of truth)
-  const qParam = sp.get("q") || "";
-  const categoryParam = sp.get("category") || "";
-  const brandParam = sp.get("brand") || "";
-  const connectorParam = sp.get("connector") || "";
-  const minPriceParam = sp.get("minPrice") || "";
-  const maxPriceParam = sp.get("maxPrice") || "";
-  const inStockParam = sp.get("inStock") === "true";
-  const flashParam = sp.get("flash") === "true";
-  const sortParam = sp.get("sort") || "newest";
-  const pageParam = Math.max(1, Number(sp.get("page") || 1));
-
-  // Local controlled inputs for debounced text/price typing
-  const [searchInput, setSearchInput] = useState(qParam);
-  const [minPriceInput, setMinPriceInput] = useState(minPriceParam);
-  const [maxPriceInput, setMaxPriceInput] = useState(maxPriceParam);
-
-  const [products, setProducts] = useState<ProductCardData[]>([]);
-  const [facets, setFacets] = useState<Facets>({ categories: [], brands: [], connectors: [] });
-  const [pagination, setPagination] = useState<Pagination>({
-    page: 1,
-    limit: 12,
-    total: 0,
-    totalPages: 1,
+  return buildMetadata({
+    title,
+    description:
+      "Shop certified GaN chargers, 140W laptop power banks, E-Marker USB-C cables, ANC earbuds, and precision electrical gadgets with official replacement warranty.",
+    path: "/products",
   });
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    setSearchInput(qParam);
-    setMinPriceInput(minPriceParam);
-    setMaxPriceInput(maxPriceParam);
-  }, [qParam, minPriceParam, maxPriceParam]);
-
-  const updateParams = useCallback(
-    (patch: Record<string, string | null>, resetPage = true) => {
-      const next = new URLSearchParams(sp.toString());
-      for (const [k, v] of Object.entries(patch)) {
-        if (!v) next.delete(k);
-        else next.set(k, v);
-      }
-      if (resetPage) next.delete("page");
-      const qs = next.toString();
-      router.replace(qs ? `/products?${qs}` : "/products", { scroll: false });
-    },
-    [router, sp]
-  );
-
-  // Fetch catalog strictly from backend API whenever URL params change
-  useEffect(() => {
-    let active = true;
-    const fetchCatalog = async () => {
-      setLoading(true);
-      try {
-        const params = new URLSearchParams(sp.toString());
-        params.set("facets", "true");
-        params.set("limit", "12");
-        if (!params.get("page")) params.set("page", String(pageParam));
-
-        const res = await fetch(`/api/storefront/products?${params.toString()}`, {
-          cache: "no-store",
-        });
-        if (res.ok && active) {
-          const data = await res.json();
-          setProducts(data.products || []);
-          if (data.pagination) setPagination(data.pagination);
-          if (data.facets) setFacets(data.facets);
-        }
-      } finally {
-        if (active) setLoading(false);
-      }
-    };
-    void fetchCatalog();
-    return () => {
-      active = false;
-    };
-  }, [sp, pageParam]);
-
-  const handleFilterSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    updateParams({
-      q: searchInput.trim() || null,
-      minPrice: minPriceInput.trim() || null,
-      maxPrice: maxPriceInput.trim() || null,
-    });
-  };
-
-  const resetFilters = () => {
-    setSearchInput("");
-    setMinPriceInput("");
-    setMaxPriceInput("");
-    router.replace("/products", { scroll: false });
-  };
-
-  return (
-    <div className="mx-auto max-w-7xl px-4 py-8 space-y-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div className="space-y-1">
-          <Breadcrumb items={[{ label: "Home", href: "/" }, { label: "Products" }]} />
-          <h1 className="text-2xl font-bold tracking-tight text-primary">All Accessories & Gadgets</h1>
-          <p className="text-xs text-muted tabular-nums">
-            Showing {products.length} of {pagination.total} hardware items (Page {pagination.page} of{" "}
-            {pagination.totalPages})
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <Select
-            value={sortParam}
-            onChange={(e) => updateParams({ sort: e.target.value === "newest" ? null : e.target.value })}
-            className="w-48"
-            options={[
-              { value: "newest", label: "Sort: Newest" },
-              { value: "price_asc", label: "Price: Low to High" },
-              { value: "price_desc", label: "Price: High to Low" },
-              { value: "name_asc", label: "Name: A to Z" },
-              { value: "top_rated", label: "Most Reviewed" },
-            ]}
-          />
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        {/* Backend-Driven Filter Sidebar */}
-        <aside className="lg:col-span-3">
-          <form
-            onSubmit={handleFilterSubmit}
-            className="rounded-lg border border-border bg-surface p-4 space-y-4 sticky top-24"
-          >
-            <div className="flex items-center justify-between border-b border-border pb-2.5">
-              <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-primary">
-                <SlidersHorizontal className="h-3.5 w-3.5" />
-                Filters
-              </span>
-              <button
-                type="button"
-                onClick={resetFilters}
-                className="text-[11px] text-muted hover:text-primary"
-              >
-                Reset
-              </button>
-            </div>
-
-            <Input
-              label="Search"
-              value={searchInput}
-              onChange={(e) => setSearchInput(e.target.value)}
-              placeholder="Model, wattage, SKU..."
-              leftIcon={<Search className="h-3.5 w-3.5" />}
-            />
-
-            <Select
-              label="Category"
-              value={categoryParam}
-              onChange={(e) => updateParams({ category: e.target.value || null })}
-              options={[
-                { value: "", label: "All Categories" },
-                ...facets.categories.map((c) => ({
-                  value: c.slug,
-                  label: `${c.name} (${c.count})`,
-                })),
-              ]}
-            />
-
-            <Select
-              label="Brand"
-              value={brandParam}
-              onChange={(e) => updateParams({ brand: e.target.value || null })}
-              options={[
-                { value: "", label: "All Brands" },
-                ...facets.brands.map((b) => ({
-                  value: b.slug,
-                  label: `${b.name} (${b.count})`,
-                })),
-              ]}
-            />
-
-            <Select
-              label="Connector / Port"
-              value={connectorParam}
-              onChange={(e) => updateParams({ connector: e.target.value || null })}
-              options={[
-                { value: "", label: "Any Connector" },
-                ...facets.connectors.map((c) => ({ value: c, label: c })),
-              ]}
-            />
-
-            <div className="grid grid-cols-2 gap-2">
-              <Input
-                label="Min Price"
-                type="number"
-                value={minPriceInput}
-                onChange={(e) => setMinPriceInput(e.target.value)}
-                placeholder="0"
-              />
-              <Input
-                label="Max Price"
-                type="number"
-                value={maxPriceInput}
-                onChange={(e) => setMaxPriceInput(e.target.value)}
-                placeholder="20000"
-              />
-            </div>
-
-            <div className="space-y-2 pt-1">
-              <Checkbox
-                label="In-Stock Only"
-                checked={inStockParam}
-                onChange={(e) => updateParams({ inStock: e.target.checked ? "true" : null })}
-              />
-              <Checkbox
-                label="Active Flash Sale"
-                checked={flashParam}
-                onChange={(e) => updateParams({ flash: e.target.checked ? "true" : null })}
-              />
-            </div>
-
-            <Button type="submit" size="sm" variant="outline" className="w-full">
-              Apply Search & Price
-            </Button>
-          </form>
-        </aside>
-
-        {/* Product Grid + Backend Pagination */}
-        <div className="lg:col-span-9 space-y-6">
-          {loading ? (
-            <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-3">
-              {Array.from({ length: 6 }).map((_, i) => (
-                <Skeleton key={i} className="h-64 sm:h-72 w-full" />
-              ))}
-            </div>
-          ) : products.length === 0 ? (
-            <EmptyState
-              title="No matching hardware found"
-              description="Try clearing some filters or searching with another model name."
-              action={
-                <Button size="sm" onClick={resetFilters}>
-                  Reset All Filters
-                </Button>
-              }
-            />
-          ) : (
-            <>
-              <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-3">
-                {products.map((p) => (
-                  <ProductCard key={p.id} product={p} />
-                ))}
-              </div>
-
-              {pagination.totalPages > 1 && (
-                <div className="flex items-center justify-between border-t border-border pt-4 text-xs">
-                  <span className="text-muted tabular-nums">
-                    Page {pagination.page} of {pagination.totalPages} ({pagination.total} total)
-                  </span>
-                  <div className="flex items-center gap-1.5">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      disabled={pagination.page <= 1}
-                      onClick={() =>
-                        updateParams({ page: String(pagination.page - 1) }, false)
-                      }
-                    >
-                      <ChevronLeft className="h-3.5 w-3.5" />
-                      Previous
-                    </Button>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      disabled={pagination.page >= pagination.totalPages}
-                      onClick={() =>
-                        updateParams({ page: String(pagination.page + 1) }, false)
-                      }
-                    >
-                      Next
-                      <ChevronRight className="h-3.5 w-3.5" />
-                    </Button>
-                  </div>
-                </div>
-              )}
-            </>
-          )}
-        </div>
-      </div>
-    </div>
-  );
 }
 
-export default function StorefrontProductsPage() {
+export default async function StorefrontProductsPage({
+  searchParams,
+}: {
+  searchParams: Promise<SearchParamsShape>;
+}) {
+  const sp = await searchParams;
+  const q = sp.q?.trim() || "";
+  const category = sp.category?.trim() || "";
+  const brand = sp.brand?.trim() || "";
+  const connector = sp.connector?.trim() || "";
+  const minPrice = Number(sp.minPrice || 0);
+  const maxPrice = Number(sp.maxPrice || 0);
+  const inStockOnly = sp.inStock === "true";
+  const flashOnly = sp.flash === "true";
+  const sort = sp.sort || "newest";
+  const page = Math.max(1, Number(sp.page || 1));
+  const limit = 12;
+  const skip = (page - 1) * limit;
+  const now = new Date();
+
+  const andFilters: Prisma.ProductWhereInput[] = [{ isActive: true }];
+
+  if (q) {
+    andFilters.push({
+      OR: [
+        { title: { contains: q, mode: "insensitive" } },
+        { shortDescription: { contains: q, mode: "insensitive" } },
+        { description: { contains: q, mode: "insensitive" } },
+        { brand: { name: { contains: q, mode: "insensitive" } } },
+        { category: { name: { contains: q, mode: "insensitive" } } },
+        { variants: { some: { sku: { contains: q, mode: "insensitive" } } } },
+        { variants: { some: { barcode: { contains: q, mode: "insensitive" } } } },
+      ],
+    });
+  }
+
+  if (category) {
+    andFilters.push({
+      OR: [{ category: { slug: category } }, { category: { parent: { slug: category } } }],
+    });
+  }
+
+  if (brand) {
+    andFilters.push({ brand: { slug: brand } });
+  }
+
+  if (minPrice > 0) {
+    andFilters.push({ basePrice: { gte: minPrice } });
+  }
+
+  if (maxPrice > 0) {
+    andFilters.push({ basePrice: { lte: maxPrice } });
+  }
+
+  if (connector) {
+    andFilters.push({
+      variants: {
+        some: { isActive: true, connectorType: { contains: connector, mode: "insensitive" } },
+      },
+    });
+  }
+
+  if (inStockOnly) {
+    andFilters.push({
+      variants: { some: { isActive: true, stock: { gt: 0 } } },
+    });
+  }
+
+  if (flashOnly) {
+    andFilters.push({
+      flashSaleItems: {
+        some: {
+          flashSale: { isActive: true, startAt: { lte: now }, endAt: { gte: now } },
+        },
+      },
+    });
+  }
+
+  const where: Prisma.ProductWhereInput = { AND: andFilters };
+
+  const orderBy: Prisma.ProductOrderByWithRelationInput =
+    sort === "price_asc"
+      ? { basePrice: "asc" }
+      : sort === "price_desc"
+        ? { basePrice: "desc" }
+        : sort === "name_asc"
+          ? { title: "asc" }
+          : sort === "top_rated"
+            ? { reviews: { _count: "desc" } }
+            : { createdAt: "desc" };
+
+  const [total, rawProducts, facets] = await Promise.all([
+    prisma.product.count({ where }),
+    prisma.product.findMany({
+      where,
+      orderBy,
+      skip,
+      take: limit,
+      select: {
+        id: true,
+        title: true,
+        slug: true,
+        warrantyPeriod: true,
+        basePrice: true,
+        compareAtPrice: true,
+        images: true,
+        brand: { select: { name: true } },
+        category: { select: { name: true } },
+        variants: {
+          where: { isActive: true },
+          orderBy: { price: "asc" },
+          select: { id: true, name: true, sku: true, price: true, stock: true, image: true },
+        },
+        flashSaleItems: {
+          where: { flashSale: { isActive: true, startAt: { lte: now }, endAt: { gte: now } } },
+          select: { flashPrice: true },
+        },
+      },
+    }),
+    cachedQuery(
+      "storefront:facets",
+      60_000,
+      async () => {
+        const [cats, brands, conns] = await Promise.all([
+          prisma.category.findMany({
+            where: { isActive: true },
+            orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
+            select: { slug: true, name: true, _count: { select: { products: true } } },
+          }),
+          prisma.brand.findMany({
+            where: { isActive: true },
+            orderBy: { name: "asc" },
+            select: { slug: true, name: true, _count: { select: { products: true } } },
+          }),
+          prisma.productVariant.findMany({
+            where: { isActive: true, connectorType: { not: null } },
+            distinct: ["connectorType"],
+            select: { connectorType: true },
+            orderBy: { connectorType: "asc" },
+          }),
+        ]);
+        return {
+          categories: cats.map((c) => ({ slug: c.slug, name: c.name, count: c._count.products })),
+          brands: brands.map((b) => ({ slug: b.slug, name: b.name, count: b._count.products })),
+          connectors: conns.map((v) => v.connectorType).filter((x): x is string => Boolean(x)),
+        };
+      },
+      [CACHE_TAGS.categories, CACHE_TAGS.products]
+    ),
+  ]);
+
+  const products: ProductCardData[] = rawProducts.map((p) => ({
+    id: p.id,
+    title: p.title,
+    slug: p.slug,
+    brandName: p.brand?.name ?? null,
+    categoryName: p.category.name,
+    warrantyPeriod: p.warrantyPeriod,
+    basePrice: p.basePrice,
+    compareAtPrice: p.compareAtPrice,
+    flashPrice: p.flashSaleItems[0]?.flashPrice ?? null,
+    image: p.images[0] || null,
+    totalStock: p.variants.reduce((s, v) => s + v.stock, 0),
+    defaultVariant: p.variants[0] || null,
+  }));
+
+  const totalPages = Math.max(1, Math.ceil(total / limit));
+
+  const breadcrumbSchema = buildBreadcrumbSchema([
+    { name: "Home", url: "/" },
+    { name: "Products", url: "/products" },
+  ]);
+
+  const itemListSchema = buildItemListSchema({
+    name: "All Accessories & Gadgets",
+    url: "/products",
+    items: products.map((p) => ({
+      name: p.title,
+      url: `/products/${p.slug}`,
+      image: p.image,
+      price: p.flashPrice ?? p.basePrice,
+    })),
+  });
+
   return (
-    <Suspense
-      fallback={
-        <div className="mx-auto max-w-7xl px-4 py-8">
-          <Skeleton className="h-96 w-full" />
-        </div>
-      }
-    >
-      <ProductsCatalogInner />
-    </Suspense>
+    <>
+      <JsonLd data={[breadcrumbSchema, itemListSchema]} />
+      <Suspense
+        fallback={
+          <div className="mx-auto max-w-7xl px-4 py-8">
+            <Skeleton className="h-96 w-full" />
+          </div>
+        }
+      >
+        <ProductsCatalogClient
+          products={products}
+          facets={facets}
+          pagination={{ page, limit, total, totalPages }}
+        />
+      </Suspense>
+    </>
   );
 }

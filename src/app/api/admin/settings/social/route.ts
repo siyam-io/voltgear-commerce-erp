@@ -3,6 +3,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { requirePermission } from "@/lib/rbac";
 import { logAudit } from "@/lib/audit";
+import { CACHE_TAGS, revalidateStorefrontTags } from "@/lib/cache";
 
 const schema = z.object({
   id: z.string().optional(),
@@ -40,6 +41,7 @@ export async function POST(req: NextRequest) {
     req,
   });
 
+  revalidateStorefrontTags([CACHE_TAGS.settings], "settings:");
   return NextResponse.json({ socialLink: created }, { status: 201 });
 }
 
@@ -52,6 +54,7 @@ export async function PATCH(req: NextRequest) {
 
   const { id, ...rest } = parsed.data;
   const updated = await prisma.socialLink.update({ where: { id }, data: rest });
+  revalidateStorefrontTags([CACHE_TAGS.settings], "settings:");
   return NextResponse.json({ socialLink: updated });
 }
 
@@ -63,5 +66,6 @@ export async function DELETE(req: NextRequest) {
   if (!id) return NextResponse.json({ error: "Missing id" }, { status: 400 });
 
   await prisma.socialLink.delete({ where: { id } });
+  revalidateStorefrontTags([CACHE_TAGS.settings], "settings:");
   return NextResponse.json({ ok: true });
 }

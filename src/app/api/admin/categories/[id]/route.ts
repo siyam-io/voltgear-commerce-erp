@@ -3,6 +3,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { requirePermission } from "@/lib/rbac";
 import { logAudit } from "@/lib/audit";
+import { CACHE_TAGS, revalidateStorefrontTags } from "@/lib/cache";
 import { slugify } from "@/lib/utils";
 
 const updateSchema = z.object({
@@ -15,6 +16,9 @@ const updateSchema = z.object({
   isActive: z.boolean().optional(),
   seoTitle: z.string().optional().nullable(),
   seoDescription: z.string().optional().nullable(),
+  metaTitle: z.string().optional().nullable(),
+  metaDescription: z.string().optional().nullable(),
+  ogImage: z.string().optional().nullable(),
 });
 
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -54,6 +58,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
       req,
     });
 
+    revalidateStorefrontTags([CACHE_TAGS.categories, CACHE_TAGS.products], "storefront:");
     return NextResponse.json({ category: updated });
   } catch (err) {
     console.error("[PATCH /api/admin/categories/:id]", err);
@@ -91,5 +96,6 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
     req,
   });
 
+  revalidateStorefrontTags([CACHE_TAGS.categories, CACHE_TAGS.products], "storefront:");
   return NextResponse.json({ ok: true });
 }

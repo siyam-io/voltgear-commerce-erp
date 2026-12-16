@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import {
   TrendingUp,
   ShoppingBag,
@@ -10,20 +11,19 @@ import {
   ArrowUpRight,
   PackagePlus,
 } from "lucide-react";
-import {
-  ResponsiveContainer,
-  AreaChart,
-  Area,
-  XAxis,
-  YAxis,
-  Tooltip,
-  CartesianGrid,
-} from "recharts";
 import { CrudPageShell } from "@/components/shared/CrudPageShell";
 import { CurrencyDisplay } from "@/components/shared/CurrencyDisplay";
 import { StockAdjustModal, StockAdjustTarget } from "@/components/shared/StockAdjustModal";
 import { StatMetric, Badge, Button, Skeleton } from "@/components/ui";
 import { formatDateTime } from "@/lib/utils";
+
+const RevenueAreaChart = dynamic(
+  () => import("@/components/admin/RevenueAreaChart").then((m) => m.RevenueAreaChart),
+  {
+    ssr: false,
+    loading: () => <Skeleton className="h-64 w-full" />,
+  }
+);
 
 interface DashboardData {
   kpis: {
@@ -154,31 +154,7 @@ export default function AdminDashboardPage() {
                   <p className="text-xs text-muted">Combined storefront and POS counter sales</p>
                 </div>
               </div>
-              <div className="h-64 w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={data.chart} margin={{ top: 4, right: 8, left: 0, bottom: 0 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="var(--border-default)" />
-                    <XAxis dataKey="date" tick={{ fontSize: 11, fill: "var(--text-muted)" }} />
-                    <YAxis tick={{ fontSize: 11, fill: "var(--text-muted)" }} width={56} />
-                    <Tooltip
-                      contentStyle={{
-                        backgroundColor: "var(--bg-surface)",
-                        border: "1px solid var(--border-strong)",
-                        borderRadius: "6px",
-                        fontSize: "12px",
-                      }}
-                    />
-                    <Area
-                      type="monotone"
-                      dataKey="revenue"
-                      stroke="var(--accent-secondary)"
-                      fill="var(--accent-secondary)"
-                      fillOpacity={0.14}
-                      strokeWidth={2}
-                    />
-                  </AreaChart>
-                </ResponsiveContainer>
-              </div>
+              <RevenueAreaChart data={data.chart} />
             </div>
 
             <div className="rounded-lg border border-border bg-surface p-4 shadow-xs flex flex-col">

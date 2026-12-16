@@ -40,10 +40,17 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   return (
     <ToastContext.Provider value={{ toast }}>
       {children}
-      <div className="pointer-events-none fixed bottom-4 right-4 z-[60] flex w-full max-w-sm flex-col gap-2 px-4 sm:px-0">
+      <div
+        role="region"
+        aria-label="Notifications"
+        aria-live="polite"
+        aria-atomic="false"
+        className="pointer-events-none fixed bottom-4 right-4 z-[60] flex w-full max-w-sm flex-col gap-2 px-4 sm:px-0"
+      >
         {items.map((item) => (
           <div
             key={item.id}
+            role={item.type === "error" ? "alert" : "status"}
             className={cn(
               "pointer-events-auto flex items-start gap-2.5 rounded-md border bg-surface p-3.5 shadow-md",
               item.type === "error" && "border-status-danger/40",

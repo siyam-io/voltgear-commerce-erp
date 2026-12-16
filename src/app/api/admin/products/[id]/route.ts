@@ -3,6 +3,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { requirePermission } from "@/lib/rbac";
 import { logAudit } from "@/lib/audit";
+import { CACHE_TAGS, revalidateStorefrontTags } from "@/lib/cache";
 import { slugify } from "@/lib/utils";
 
 const variantPatchSchema = z.object({
@@ -39,6 +40,9 @@ const patchSchema = z.object({
   featured: z.boolean().optional(),
   isActive: z.boolean().optional(),
   tags: z.array(z.string()).optional(),
+  metaTitle: z.string().optional().nullable(),
+  metaDescription: z.string().optional().nullable(),
+  ogImage: z.string().optional().nullable(),
   variants: z.array(variantPatchSchema).optional(),
 });
 
@@ -79,6 +83,9 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
           featured: d.featured,
           isActive: d.isActive,
           tags: d.tags,
+          metaTitle: d.metaTitle,
+          metaDescription: d.metaDescription,
+          ogImage: d.ogImage,
         },
       });
 
@@ -176,6 +183,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
       req,
     });
 
+    revalidateStorefrontTags([CACHE_TAGS.products, CACHE_TAGS.categories], "storefront:");
     return NextResponse.json({ product: updated });
   } catch (err) {
     console.error("[PATCH /api/admin/products/:id]", err);
@@ -204,6 +212,7 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
       before,
       req,
     });
+    revalidateStorefrontTags([CACHE_TAGS.products, CACHE_TAGS.categories], "storefront:");
     return NextResponse.json({ ok: true });
   } catch {
     return NextResponse.json(

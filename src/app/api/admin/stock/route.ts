@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { requirePermission } from "@/lib/rbac";
 import { adjustVariantStock } from "@/services/inventory";
 import { logAudit } from "@/lib/audit";
+import { CACHE_TAGS, revalidateStorefrontTags } from "@/lib/cache";
 
 const stockSchema = z.object({
   variantId: z.string().min(1),
@@ -63,6 +64,7 @@ export async function POST(req: NextRequest) {
       req,
     });
 
+    revalidateStorefrontTags([CACHE_TAGS.products], "storefront:");
     return NextResponse.json(result, { status: 201 });
   } catch (err) {
     return NextResponse.json(

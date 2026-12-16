@@ -3,6 +3,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { requirePermission } from "@/lib/rbac";
 import { logAudit } from "@/lib/audit";
+import { CACHE_TAGS, revalidateStorefrontTags } from "@/lib/cache";
 
 const patchReviewSchema = z.object({
   status: z.enum(["PENDING", "APPROVED", "HIDDEN"]).optional(),
@@ -64,6 +65,7 @@ export async function PATCH(req: NextRequest) {
       req,
     });
 
+    revalidateStorefrontTags([CACHE_TAGS.products], "storefront:");
     return NextResponse.json({ review: updated });
   } catch {
     return NextResponse.json({ error: "Failed to update review" }, { status: 400 });
@@ -94,5 +96,6 @@ export async function DELETE(req: NextRequest) {
     req,
   });
 
+  revalidateStorefrontTags([CACHE_TAGS.products], "storefront:");
   return NextResponse.json({ ok: true });
 }

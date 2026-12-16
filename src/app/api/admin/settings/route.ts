@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requirePermission } from "@/lib/rbac";
 import { getSiteSettings } from "@/lib/settings";
-import { invalidateCache } from "@/lib/cache";
+import { CACHE_TAGS, revalidateStorefrontTags } from "@/lib/cache";
 import { logAudit } from "@/lib/audit";
 
 const VALID_GROUPS = ["branding", "payments", "auth", "contacts", "marketing", "email", "sms", "cloudinary", "theme"];
@@ -47,7 +47,7 @@ export async function PUT(req: NextRequest) {
       update: { data },
       create: { group, data },
     });
-    invalidateCache("settings:");
+    revalidateStorefrontTags([CACHE_TAGS.settings], "settings:");
 
     await logAudit({
       actorId: auth.user.id,

@@ -30,6 +30,9 @@ interface CategoryRecord {
   isActive: boolean;
   seoTitle: string | null;
   seoDescription: string | null;
+  metaTitle?: string | null;
+  metaDescription?: string | null;
+  ogImage?: string | null;
   _count: { products: number; children: number };
 }
 
@@ -51,6 +54,7 @@ export default function AdminCategoriesPage() {
   const [isActive, setIsActive] = useState(true);
   const [seoTitle, setSeoTitle] = useState("");
   const [seoDescription, setSeoDescription] = useState("");
+  const [ogImage, setOgImage] = useState("");
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -80,6 +84,7 @@ export default function AdminCategoriesPage() {
     setIsActive(true);
     setSeoTitle("");
     setSeoDescription("");
+    setOgImage("");
     setModalOpen(true);
   };
 
@@ -92,8 +97,9 @@ export default function AdminCategoriesPage() {
     setImage(cat.image || "");
     setSortOrder(cat.sortOrder);
     setIsActive(cat.isActive);
-    setSeoTitle(cat.seoTitle || "");
-    setSeoDescription(cat.seoDescription || "");
+    setSeoTitle(cat.metaTitle || cat.seoTitle || "");
+    setSeoDescription(cat.metaDescription || cat.seoDescription || "");
+    setOgImage(cat.ogImage || "");
     setModalOpen(true);
   };
 
@@ -114,6 +120,9 @@ export default function AdminCategoriesPage() {
           isActive,
           seoTitle: seoTitle || null,
           seoDescription: seoDescription || null,
+          metaTitle: seoTitle || null,
+          metaDescription: seoDescription || null,
+          ogImage: ogImage || null,
         }),
       });
       const data = await res.json();
@@ -258,9 +267,26 @@ export default function AdminCategoriesPage() {
             folder="voltgear/categories"
           />
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <Input label="SEO Title" value={seoTitle} onChange={(e) => setSeoTitle(e.target.value)} />
-            <Input label="SEO Description" value={seoDescription} onChange={(e) => setSeoDescription(e.target.value)} />
+            <Input
+              label="Meta Title"
+              value={seoTitle}
+              onChange={(e) => setSeoTitle(e.target.value)}
+              placeholder="Defaults to Category Name"
+            />
+            <Input
+              label="Open Graph Image URL"
+              value={ogImage}
+              onChange={(e) => setOgImage(e.target.value)}
+              placeholder="Defaults to Category Image"
+            />
           </div>
+          <Textarea
+            label="Meta Description"
+            rows={2}
+            value={seoDescription}
+            onChange={(e) => setSeoDescription(e.target.value)}
+            placeholder="Defaults to Category Description"
+          />
           <Switch checked={isActive} onChange={setIsActive} label="Active on Storefront" />
         </div>
       </Modal>

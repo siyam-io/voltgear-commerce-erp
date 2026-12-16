@@ -42,6 +42,9 @@ interface ProductRecord {
   featured: boolean;
   isActive: boolean;
   tags: string[];
+  metaTitle?: string | null;
+  metaDescription?: string | null;
+  ogImage?: string | null;
   brand: { id: string; name: string } | null;
   category: { id: string; name: string };
   variants: Array<{
@@ -104,6 +107,9 @@ export default function AdminProductsPage() {
   const [costPrice, setCostPrice] = useState(0);
   const [taxRate, setTaxRate] = useState(0);
   const [primaryImage, setPrimaryImage] = useState("");
+  const [metaTitle, setMetaTitle] = useState("");
+  const [metaDescription, setMetaDescription] = useState("");
+  const [ogImage, setOgImage] = useState("");
   const [featured, setFeatured] = useState(false);
   const [isActive, setIsActive] = useState(true);
   const [specs, setSpecs] = useState<Array<{ key: string; value: string }>>([
@@ -153,6 +159,9 @@ export default function AdminProductsPage() {
     setCostPrice(1000);
     setTaxRate(0);
     setPrimaryImage("");
+    setMetaTitle("");
+    setMetaDescription("");
+    setOgImage("");
     setFeatured(false);
     setIsActive(true);
     setSpecs([
@@ -193,6 +202,9 @@ export default function AdminProductsPage() {
     setCostPrice(p.costPrice);
     setTaxRate(p.taxRate);
     setPrimaryImage(p.images[0] || "");
+    setMetaTitle(p.metaTitle || "");
+    setMetaDescription(p.metaDescription || "");
+    setOgImage(p.ogImage || "");
     setFeatured(p.featured);
     setIsActive(p.isActive);
     setSpecs(Array.isArray(p.specs) && p.specs.length ? p.specs : [{ key: "", value: "" }]);
@@ -238,6 +250,9 @@ export default function AdminProductsPage() {
         costPrice: Number(costPrice),
         taxRate: Number(taxRate),
         images: primaryImage ? [primaryImage] : [],
+        metaTitle: metaTitle.trim() || null,
+        metaDescription: metaDescription.trim() || null,
+        ogImage: ogImage.trim() || null,
         featured,
         isActive,
         variants: variants.map((v) => ({
@@ -621,6 +636,33 @@ export default function AdminProductsPage() {
             defaultPrice={basePrice}
             defaultCost={costPrice}
           />
+
+          <div className="rounded-md border border-border bg-subtle/30 p-3.5 space-y-3">
+            <div className="text-xs font-semibold uppercase tracking-wider text-secondary">
+              Search Engine &amp; Social Metadata (Optional)
+            </div>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <Input
+                label="Meta Title"
+                value={metaTitle}
+                onChange={(e) => setMetaTitle(e.target.value)}
+                placeholder="Defaults to Product Title"
+              />
+              <Input
+                label="Open Graph Image URL"
+                value={ogImage}
+                onChange={(e) => setOgImage(e.target.value)}
+                placeholder="Defaults to Primary Product Image"
+              />
+            </div>
+            <Textarea
+              label="Meta Description"
+              rows={2}
+              value={metaDescription}
+              onChange={(e) => setMetaDescription(e.target.value)}
+              placeholder="Defaults to short description / product summary (max 160 chars)"
+            />
+          </div>
 
           <div className="flex flex-wrap gap-6 border-t border-border pt-3">
             <Switch checked={isActive} onChange={setIsActive} label="Active in Storefront" />

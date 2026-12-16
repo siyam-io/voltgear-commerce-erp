@@ -3,6 +3,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { requirePermission } from "@/lib/rbac";
 import { logAudit } from "@/lib/audit";
+import { CACHE_TAGS, revalidateStorefrontTags } from "@/lib/cache";
 
 const schema = z.object({
   id: z.string().optional(),
@@ -46,6 +47,7 @@ export async function POST(req: NextRequest) {
     req,
   });
 
+  revalidateStorefrontTags([CACHE_TAGS.settings], "settings:");
   return NextResponse.json({ shippingMethod: created }, { status: 201 });
 }
 
@@ -76,6 +78,7 @@ export async function PATCH(req: NextRequest) {
     req,
   });
 
+  revalidateStorefrontTags([CACHE_TAGS.settings], "settings:");
   return NextResponse.json({ shippingMethod: updated });
 }
 
@@ -99,5 +102,6 @@ export async function DELETE(req: NextRequest) {
     req,
   });
 
+  revalidateStorefrontTags([CACHE_TAGS.settings], "settings:");
   return NextResponse.json({ ok: true });
 }

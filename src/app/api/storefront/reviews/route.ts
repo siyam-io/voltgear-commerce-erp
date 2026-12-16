@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth";
+import { CACHE_TAGS, revalidateStorefrontTags } from "@/lib/cache";
 
 const reviewSchema = z.object({
   productId: z.string().min(1),
@@ -42,6 +43,7 @@ export async function POST(req: NextRequest) {
       },
     });
 
+    revalidateStorefrontTags([CACHE_TAGS.products], "storefront:");
     return NextResponse.json({ review }, { status: 201 });
   } catch (err) {
     console.error("[POST /api/storefront/reviews]", err);

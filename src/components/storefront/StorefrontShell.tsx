@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import {
   Search,
@@ -189,7 +190,7 @@ export function StorefrontShell({
   );
 
   const renderNavLinks = () => (
-    <nav className="hidden lg:flex items-center gap-1">
+    <nav aria-label="Primary navigation" className="hidden lg:flex items-center gap-1">
       {PRIMARY_NAV.map((item) => {
         const active =
           item.href === "/" ? pathname === "/" : pathname?.startsWith(item.href);
@@ -197,6 +198,7 @@ export function StorefrontShell({
           <Link
             key={item.href}
             href={item.href}
+            aria-current={active ? "page" : undefined}
             className={`rounded-md px-3 py-1.5 text-[13px] font-medium transition-colors ${
               active
                 ? "bg-subtle text-primary"
@@ -218,21 +220,22 @@ export function StorefrontShell({
         type="button"
         onClick={() => setSearchOpen((v) => !v)}
         className="inline-flex h-9 w-9 items-center justify-center rounded-md text-secondary hover:bg-subtle hover:text-primary transition-colors"
-        aria-label="Search"
+        aria-label="Toggle product search"
+        aria-expanded={searchOpen}
       >
-        <Search className="h-[18px] w-[18px]" />
+        <Search className="h-[18px] w-[18px]" aria-hidden="true" />
       </button>
 
       <button
         type="button"
         onClick={toggleTheme}
         className="inline-flex h-9 w-9 items-center justify-center rounded-md text-secondary hover:bg-subtle hover:text-primary transition-colors"
-        aria-label="Toggle color mode"
+        aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
       >
         {theme === "dark" ? (
-          <Sun className="h-[18px] w-[18px]" />
+          <Sun className="h-[18px] w-[18px]" aria-hidden="true" />
         ) : (
-          <Moon className="h-[18px] w-[18px]" />
+          <Moon className="h-[18px] w-[18px]" aria-hidden="true" />
         )}
       </button>
 
@@ -241,13 +244,18 @@ export function StorefrontShell({
           <button
             type="button"
             onClick={() => setUserMenuOpen((v) => !v)}
+            aria-label="Account menu"
+            aria-expanded={userMenuOpen}
+            aria-haspopup="menu"
             className="inline-flex h-9 items-center gap-1.5 rounded-md px-2.5 text-[13px] font-medium text-primary hover:bg-subtle transition-colors"
           >
             {authUser.avatar ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
+              <Image
                 src={authUser.avatar}
                 alt={authUser.name}
+                width={20}
+                height={20}
+                loading="lazy"
                 className="h-5 w-5 rounded-full object-cover"
               />
             ) : (
@@ -258,7 +266,7 @@ export function StorefrontShell({
             <span className="hidden max-w-[90px] truncate sm:inline">
               {authUser.name.split(" ")[0]}
             </span>
-            <ChevronDown className="h-3.5 w-3.5 text-muted" />
+            <ChevronDown className="h-3.5 w-3.5 text-muted" aria-hidden="true" />
           </button>
 
           {userMenuOpen && (
@@ -309,10 +317,18 @@ export function StorefrontShell({
       <button
         type="button"
         onClick={() => setCartOpen(true)}
+        aria-label={`Open shopping bag (${cartCount} ${cartCount === 1 ? "item" : "items"})`}
+        aria-expanded={cartOpen}
         className="ml-1 inline-flex h-9 items-center gap-2 rounded-md bg-accent px-3.5 text-[13px] font-medium text-accent-foreground hover:bg-accent-hover transition-colors"
       >
-        <ShoppingBag className="h-4 w-4" />
-        <span className="font-mono text-xs tabular-nums">{cartCount}</span>
+        <ShoppingBag className="h-4 w-4" aria-hidden="true" />
+        <span
+          role="status"
+          aria-live="polite"
+          className="font-mono text-xs tabular-nums"
+        >
+          {cartCount}
+        </span>
       </button>
     </div>
   );
@@ -334,9 +350,10 @@ export function StorefrontShell({
                   type="button"
                   onClick={() => setMobileMenuOpen((v) => !v)}
                   className="rounded-md p-2 text-secondary hover:bg-subtle lg:hidden"
-                  aria-label="Toggle menu"
+                  aria-label="Toggle navigation menu"
+                  aria-expanded={mobileMenuOpen}
                 >
-                  {mobileMenuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+                  {mobileMenuOpen ? <X className="h-4 w-4" aria-hidden="true" /> : <Menu className="h-4 w-4" aria-hidden="true" />}
                 </button>
                 {renderNavLinks()}
               </div>
@@ -350,9 +367,10 @@ export function StorefrontShell({
                   type="button"
                   onClick={() => setMobileMenuOpen((v) => !v)}
                   className="rounded-md p-2 text-secondary hover:bg-subtle lg:hidden"
-                  aria-label="Toggle menu"
+                  aria-label="Toggle navigation menu"
+                  aria-expanded={mobileMenuOpen}
                 >
-                  {mobileMenuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+                  {mobileMenuOpen ? <X className="h-4 w-4" aria-hidden="true" /> : <Menu className="h-4 w-4" aria-hidden="true" />}
                 </button>
                 {renderBrandCompact()}
               </div>
@@ -398,7 +416,8 @@ export function StorefrontShell({
                 <Search className="pointer-events-none absolute left-3.5 h-4 w-4 text-muted" />
                 <input
                   autoFocus
-                  type="text"
+                  type="search"
+                  aria-label="Search products"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search GaN chargers, 100W cables, earbuds, or SKU..."
@@ -424,12 +443,17 @@ export function StorefrontShell({
                       className="flex items-center justify-between gap-3 px-3.5 py-2.5 hover:bg-subtle transition-colors"
                     >
                       <div className="flex items-center gap-3 min-w-0">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={hit.image || `/api/placeholder?title=${encodeURIComponent(hit.title)}`}
-                          alt={hit.title}
-                          className="h-10 w-12 rounded-sm object-cover bg-subtle shrink-0"
-                        />
+                        <div className="relative h-10 w-12 overflow-hidden rounded-sm bg-subtle shrink-0">
+                          <Image
+                            src={hit.image || `/api/placeholder?title=${encodeURIComponent(hit.title)}`}
+                            alt={hit.title}
+                            fill
+                            loading="lazy"
+                            unoptimized={!hit.image}
+                            sizes="48px"
+                            className="object-cover"
+                          />
+                        </div>
                         <div className="min-w-0">
                           <div className="truncate text-xs font-medium text-primary">{hit.title}</div>
                           <div className="text-[11px] text-muted">{hit.categoryName}</div>
@@ -448,23 +472,33 @@ export function StorefrontShell({
 
         {/* Mobile Menu */}
         {mobileMenuOpen && (
-          <div className="border-t border-border bg-surface px-4 py-4 space-y-2 lg:hidden">
-            {PRIMARY_NAV.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                onClick={() => setMobileMenuOpen(false)}
-                className="block rounded-md px-3 py-2 text-sm font-medium text-secondary hover:bg-subtle hover:text-primary"
-              >
-                {item.label}
-              </Link>
-            ))}
-          </div>
+          <nav
+            aria-label="Mobile navigation"
+            className="border-t border-border bg-surface px-4 py-4 space-y-2 lg:hidden"
+          >
+            {PRIMARY_NAV.map((item) => {
+              const active =
+                item.href === "/" ? pathname === "/" : pathname?.startsWith(item.href);
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  aria-current={active ? "page" : undefined}
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="block rounded-md px-3 py-2 text-sm font-medium text-secondary hover:bg-subtle hover:text-primary"
+                >
+                  {item.label}
+                </Link>
+              );
+            })}
+          </nav>
         )}
       </header>
 
       {/* Main Page Content */}
-      <main className="flex-1">{children}</main>
+      <main id="main-content" tabIndex={-1} className="flex-1 focus:outline-none">
+        {children}
+      </main>
 
       {/* Footer */}
       <footer className="mt-20 border-t border-border bg-surface">
@@ -560,12 +594,17 @@ export function StorefrontShell({
           <div className="divide-y divide-border">
             {cart.map((item) => (
               <div key={item.variantId} className="flex gap-3 py-3.5">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={item.image || `/api/placeholder?title=${encodeURIComponent(item.title)}`}
-                  alt={item.title}
-                  className="h-16 w-16 shrink-0 rounded-md border border-border object-cover bg-subtle"
-                />
+                <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-md border border-border bg-subtle">
+                  <Image
+                    src={item.image || `/api/placeholder?title=${encodeURIComponent(item.title)}`}
+                    alt={item.title}
+                    fill
+                    loading="lazy"
+                    unoptimized={!item.image}
+                    sizes="64px"
+                    className="object-cover"
+                  />
+                </div>
                 <div className="min-w-0 flex-1">
                   <div className="flex items-start justify-between gap-2">
                     <Link
@@ -579,9 +618,9 @@ export function StorefrontShell({
                       type="button"
                       onClick={() => removeFromCart(item.variantId)}
                       className="text-muted hover:text-status-danger"
-                      aria-label="Remove item"
+                      aria-label={`Remove ${item.title} from bag`}
                     >
-                      <Trash2 className="h-3.5 w-3.5" />
+                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                     </button>
                   </div>
                   <p className="mt-0.5 font-mono text-[10px] text-muted">{item.variantName}</p>
@@ -590,17 +629,19 @@ export function StorefrontShell({
                       <button
                         type="button"
                         onClick={() => updateCartQty(item.variantId, item.quantity - 1)}
+                        aria-label={`Decrease quantity of ${item.title}`}
                         className="inline-flex h-6 w-6 items-center justify-center rounded-sm border border-border bg-canvas"
                       >
-                        <Minus className="h-3 w-3" />
+                        <Minus className="h-3 w-3" aria-hidden="true" />
                       </button>
                       <span className="w-6 text-center text-xs tabular-nums">{item.quantity}</span>
                       <button
                         type="button"
                         onClick={() => updateCartQty(item.variantId, item.quantity + 1)}
+                        aria-label={`Increase quantity of ${item.title}`}
                         className="inline-flex h-6 w-6 items-center justify-center rounded-sm border border-border bg-canvas"
                       >
-                        <Plus className="h-3 w-3" />
+                        <Plus className="h-3 w-3" aria-hidden="true" />
                       </button>
                     </div>
                     <span className="text-xs font-semibold text-primary">

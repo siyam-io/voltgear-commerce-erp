@@ -11,26 +11,26 @@
   --bg-subtle: #f1f3f6;
   --bg-elevated: #ffffff;
 
-  /* Typography colors */
+  /* Typography colors — WCAG 2.1 AA >= 4.5:1 on canvas & surface */
   --text-primary: #0f172a;
-  --text-secondary: #475569;
-  --text-muted: #64748b;
+  --text-secondary: #334155;
+  --text-muted: #4b5563;
 
   /* Borders */
-  --border-default: #e2e8f0;
-  --border-strong: #cbd5e1;
+  --border-default: #dce2ea;
+  --border-strong: #94a3b8;
 
   /* Brand & Accents (overridable at runtime via Admin -> Settings -> Branding) */
   --accent-primary: #111827;
   --accent-primary-hover: #1f2937;
-  --accent-secondary: #ea580c;
+  --accent-secondary: #c2410c;
   --accent-foreground: #ffffff;
   --accent-soft: #f1f5f9;
 
-  /* Semantic Status */
-  --status-success: #15803d;
+  /* Semantic Status — WCAG 2.1 AA >= 4.5:1 */
+  --status-success: #166534;
   --status-success-bg: #f0fdf4;
-  --status-warning: #b45309;
+  --status-warning: #9a3412;
   --status-warning-bg: #fffbeb;
   --status-danger: #b91c1c;
   --status-danger-bg: #fef2f2;
@@ -48,8 +48,8 @@
   --shadow-md: 0 4px 12px -2px rgb(15 23 42 / 0.08), 0 2px 4px -2px rgb(15 23 42 / 0.04);
 
   /* Typography */
-  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --font-sans: var(--font-inter, "Inter"), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: var(--font-jetbrains-mono, "JetBrains Mono"), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
 /* Human-Friendly Dark Mode:
@@ -61,18 +61,18 @@
   --bg-subtle: #21252e;
   --bg-elevated: #262b36;
 
-  --text-primary: #eceff4;
-  --text-secondary: #b4bcc9;
-  --text-muted: #828c9e;
+  --text-primary: #f1f5f9;
+  --text-secondary: #cbd5e1;
+  --text-muted: #94a3b8;
 
   --border-default: #2a303c;
-  --border-strong: #394150;
+  --border-strong: #475569;
 
   --accent-primary: #e8ecf2;
   --accent-primary-hover: #ffffff;
   --accent-secondary: #fb923c;
-  --accent-foreground: #121418;
-  --accent-soft: rgb(251 146 60 / 0.12);
+  --accent-foreground: #0f172a;
+  --accent-soft: rgb(251 146 60 / 0.14);
 
   --status-success: #4ade80;
   --status-success-bg: rgb(34 197 94 / 0.14);

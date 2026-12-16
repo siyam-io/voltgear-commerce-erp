@@ -3,6 +3,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { requirePermission } from "@/lib/rbac";
 import { logAudit } from "@/lib/audit";
+import { CACHE_TAGS, revalidateStorefrontTags } from "@/lib/cache";
 import { slugify } from "@/lib/utils";
 
 const blogSchema = z.object({
@@ -14,6 +15,9 @@ const blogSchema = z.object({
   content: z.string().min(10),
   tags: z.array(z.string()).default([]),
   isPublished: z.boolean().default(false),
+  metaTitle: z.string().optional().nullable(),
+  metaDescription: z.string().optional().nullable(),
+  ogImage: z.string().optional().nullable(),
 });
 
 export async function GET() {
@@ -48,6 +52,9 @@ export async function POST(req: NextRequest) {
         authorId: auth.user.id,
         isPublished: d.isPublished,
         publishedAt: d.isPublished ? new Date() : null,
+        metaTitle: d.metaTitle || null,
+        metaDescription: d.metaDescription || null,
+        ogImage: d.ogImage || null,
       },
     });
 
@@ -63,6 +70,7 @@ export async function POST(req: NextRequest) {
       req,
     });
 
+    revalidateStorefrontTags([CACHE_TAGS.blogs], "storefront:");
     return NextResponse.json({ post: created }, { status: 201 });
   } catch {
     return NextResponse.json({ error: "Failed to create post (slug may exist)" }, { status: 400 });

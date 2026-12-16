@@ -2,6 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { ArrowRight, Zap, ShieldCheck } from "lucide-react";
 import { useSite } from "@/components/shared/SiteProvider";
 
@@ -14,7 +15,7 @@ export function HomeHero() {
       <section className="space-y-8 pt-2">
         <div className="mx-auto max-w-3xl text-center space-y-5">
           <div className="inline-flex items-center gap-2 rounded-full border border-border bg-surface px-3.5 py-1 text-[11px] font-medium text-secondary">
-            <span className="h-1.5 w-1.5 rounded-full bg-accent-secondary" />
+            <span className="h-1.5 w-1.5 rounded-full bg-accent-secondary" aria-hidden="true" />
             GaN PD 3.1 Architecture • Official Warranty Hardware
           </div>
           <h1
@@ -33,7 +34,7 @@ export function HomeHero() {
               className="inline-flex h-11 items-center gap-2 rounded-full bg-accent px-7 text-sm font-medium text-accent-foreground hover:bg-accent-hover transition-colors"
             >
               Shop Collection
-              <ArrowRight className="h-4 w-4" />
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
             <Link
               href="/flash-sale"
@@ -44,12 +45,15 @@ export function HomeHero() {
           </div>
         </div>
 
-        <div className="overflow-hidden rounded-lg border border-border bg-subtle">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
+        <div className="relative aspect-[16/8] w-full overflow-hidden rounded-lg border border-border bg-subtle">
+          <Image
             src="/images/products/hero-flagship.webp"
-            alt="VoltGear Flagship Mobile Power Hardware Collection"
-            className="aspect-[16/8] w-full object-cover"
+            alt="VoltGear Flagship Mobile Power Hardware Collection — GaN chargers, 140W power banks, and USB-C cables"
+            fill
+            priority
+            fetchPriority="high"
+            sizes="(max-width: 1280px) 100vw, 1248px"
+            className="object-cover"
           />
         </div>
       </section>
@@ -79,7 +83,7 @@ export function HomeHero() {
               className="inline-flex h-11 items-center gap-2 rounded-md bg-accent px-6 text-sm font-medium text-accent-foreground hover:bg-accent-hover transition-colors"
             >
               Explore Catalog
-              <ArrowRight className="h-4 w-4" />
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
             <Link
               href="/categories"
@@ -89,12 +93,15 @@ export function HomeHero() {
             </Link>
           </div>
         </div>
-        <div className="lg:col-span-7 overflow-hidden rounded-lg border border-border bg-subtle">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
+        <div className="lg:col-span-7 relative aspect-[16/10] w-full overflow-hidden rounded-lg border border-border bg-subtle">
+          <Image
             src="/images/products/hero-flagship.webp"
-            alt="VoltGear Editorial Collection"
-            className="aspect-[16/10] w-full object-cover"
+            alt="VoltGear Editorial Mobile Power Collection"
+            fill
+            priority
+            fetchPriority="high"
+            sizes="(max-width: 1024px) 100vw, 58vw"
+            className="object-cover"
           />
         </div>
       </section>
@@ -128,7 +135,7 @@ export function HomeHero() {
                 className="inline-flex h-10 items-center gap-2 bg-accent px-5 text-xs font-mono uppercase tracking-wider text-accent-foreground hover:bg-accent-hover"
               >
                 Catalog [08]
-                <ArrowRight className="h-3.5 w-3.5" />
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
               </Link>
               <Link
                 href="/flash-sale"
@@ -138,12 +145,15 @@ export function HomeHero() {
               </Link>
             </div>
           </div>
-          <div className="lg:col-span-6 bg-subtle">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
+          <div className="lg:col-span-6 relative aspect-[16/10] w-full bg-subtle">
+            <Image
               src="/images/products/hero-flagship.webp"
-              alt="VoltGear Hardware Grid"
-              className="h-full w-full object-cover min-h-[280px]"
+              alt="VoltGear Industrial Hardware Grid"
+              fill
+              priority
+              fetchPriority="high"
+              sizes="(max-width: 1024px) 100vw, 50vw"
+              className="object-cover"
             />
           </div>
         </div>
@@ -170,7 +180,7 @@ export function HomeHero() {
         <div className="grid grid-cols-1 lg:grid-cols-12 items-center">
           <div className="p-6 sm:p-10 lg:col-span-6 space-y-5">
             <div className="inline-flex items-center gap-1.5 rounded-md bg-accent/10 px-3 py-1 text-xs font-semibold text-accent">
-              <Zap className="h-3.5 w-3.5" />
+              <Zap className="h-3.5 w-3.5" aria-hidden="true" />
               Flash Drop Live — Save up to 25%
             </div>
             <h1
@@ -189,7 +199,7 @@ export function HomeHero() {
                 className="inline-flex h-11 items-center gap-2 rounded-md bg-accent px-6 text-sm font-semibold text-accent-foreground hover:bg-accent-hover"
               >
                 Shop All Deals
-                <ArrowRight className="h-4 w-4" />
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
               <Link
                 href="/track-order"
@@ -199,12 +209,15 @@ export function HomeHero() {
               </Link>
             </div>
           </div>
-          <div className="lg:col-span-6 h-full bg-subtle">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
+          <div className="lg:col-span-6 relative aspect-[16/10] w-full bg-subtle">
+            <Image
               src="/images/products/hero-flagship.webp"
-              alt="VoltGear Storefront"
-              className="h-full w-full object-cover min-h-[280px]"
+              alt="VoltGear Storefront — Official Chargers, Power Banks, and Audio Gear"
+              fill
+              priority
+              fetchPriority="high"
+              sizes="(max-width: 1024px) 100vw, 50vw"
+              className="object-cover"
             />
           </div>
         </div>
@@ -218,7 +231,7 @@ export function HomeHero() {
       <div className="grid grid-cols-1 lg:grid-cols-12">
         <div className="flex flex-col justify-center p-6 sm:p-10 lg:col-span-6 space-y-5">
           <div className="inline-flex w-fit items-center gap-2 rounded-sm border border-border-strong bg-subtle px-2.5 py-1 font-mono text-[11px] uppercase tracking-wider text-secondary">
-            <ShieldCheck className="h-3.5 w-3.5 text-accent-secondary" />
+            <ShieldCheck className="h-3.5 w-3.5 text-accent-secondary" aria-hidden="true" />
             Certified Power Hardware
           </div>
           <h1
@@ -237,7 +250,7 @@ export function HomeHero() {
               className="inline-flex h-10 items-center gap-2 rounded-md bg-accent px-5 text-sm font-medium text-accent-foreground hover:bg-accent-hover transition-colors"
             >
               Explore Hardware
-              <ArrowRight className="h-4 w-4" />
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
             <Link
               href="/flash-sale"
@@ -247,12 +260,15 @@ export function HomeHero() {
             </Link>
           </div>
         </div>
-        <div className="lg:col-span-6 bg-subtle border-t lg:border-t-0 lg:border-l border-border">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
+        <div className="lg:col-span-6 relative aspect-[16/10] w-full bg-subtle border-t lg:border-t-0 lg:border-l border-border">
+          <Image
             src="/images/products/hero-flagship.webp"
-            alt="VoltGear Flagship Hardware"
-            className="h-full w-full object-cover min-h-[300px]"
+            alt="VoltGear Flagship Power Delivery Hardware"
+            fill
+            priority
+            fetchPriority="high"
+            sizes="(max-width: 1024px) 100vw, 50vw"
+            className="object-cover"
           />
         </div>
       </div>

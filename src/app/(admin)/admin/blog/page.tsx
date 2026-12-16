@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 import { Plus, Pencil, Trash2 } from "lucide-react";
 import { CrudPageShell } from "@/components/shared/CrudPageShell";
 import {
@@ -13,11 +14,19 @@ import {
   Textarea,
   Switch,
   FileUpload,
-  RichTextEditor,
   ConfirmDialog,
+  Skeleton,
   useToast,
 } from "@/components/ui";
 import { formatDate } from "@/lib/utils";
+
+const RichTextEditor = dynamic(
+  () => import("@/components/ui/RichTextEditor").then((m) => m.RichTextEditor),
+  {
+    ssr: false,
+    loading: () => <Skeleton className="h-44 w-full" />,
+  }
+);
 
 interface BlogPostRecord {
   id: string;
@@ -31,6 +40,9 @@ interface BlogPostRecord {
   authorName: string;
   isPublished: boolean;
   publishedAt: string | null;
+  metaTitle?: string | null;
+  metaDescription?: string | null;
+  ogImage?: string | null;
   createdAt: string;
 }
 
@@ -50,6 +62,9 @@ export default function AdminBlogPage() {
   const [excerpt, setExcerpt] = useState("");
   const [content, setContent] = useState("");
   const [tagsText, setTagsText] = useState("");
+  const [metaTitle, setMetaTitle] = useState("");
+  const [metaDescription, setMetaDescription] = useState("");
+  const [ogImage, setOgImage] = useState("");
   const [isPublished, setIsPublished] = useState(true);
 
   const load = useCallback(async () => {
@@ -78,6 +93,9 @@ export default function AdminBlogPage() {
     setExcerpt("");
     setContent("");
     setTagsText("GaN, USB-C");
+    setMetaTitle("");
+    setMetaDescription("");
+    setOgImage("");
     setIsPublished(true);
     setModalOpen(true);
   };
@@ -91,6 +109,9 @@ export default function AdminBlogPage() {
     setExcerpt(p.excerpt);
     setContent(p.content);
     setTagsText(p.tags.join(", "));
+    setMetaTitle(p.metaTitle || "");
+    setMetaDescription(p.metaDescription || "");
+    setOgImage(p.ogImage || "");
     setIsPublished(p.isPublished);
     setModalOpen(true);
   };
@@ -114,6 +135,9 @@ export default function AdminBlogPage() {
           excerpt,
           content,
           tags,
+          metaTitle: metaTitle.trim() || null,
+          metaDescription: metaDescription.trim() || null,
+          ogImage: ogImage.trim() || null,
           isPublished,
         }),
       });
@@ -236,6 +260,32 @@ export default function AdminBlogPage() {
           />
           <Textarea label="Excerpt" value={excerpt} onChange={(e) => setExcerpt(e.target.value)} rows={2} />
           <RichTextEditor label="Content" value={content} onChange={setContent} rows={8} />
+          <div className="rounded-md border border-border bg-subtle/30 p-3.5 space-y-3">
+            <div className="text-xs font-semibold uppercase tracking-wider text-secondary">
+              Search Engine &amp; Social Metadata (Optional)
+            </div>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <Input
+                label="Meta Title"
+                value={metaTitle}
+                onChange={(e) => setMetaTitle(e.target.value)}
+                placeholder="Defaults to Article Title"
+              />
+              <Input
+                label="Open Graph Image URL"
+                value={ogImage}
+                onChange={(e) => setOgImage(e.target.value)}
+                placeholder="Defaults to Cover Image"
+              />
+            </div>
+            <Textarea
+              label="Meta Description"
+              rows={2}
+              value={metaDescription}
+              onChange={(e) => setMetaDescription(e.target.value)}
+              placeholder="Defaults to Article Excerpt"
+            />
+          </div>
           <Switch checked={isPublished} onChange={setIsPublished} label="Publish immediately" />
         </div>
       </Modal>

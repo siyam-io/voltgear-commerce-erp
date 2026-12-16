@@ -3,6 +3,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { requirePermission } from "@/lib/rbac";
 import { logAudit } from "@/lib/audit";
+import { CACHE_TAGS, revalidateStorefrontTags } from "@/lib/cache";
 import { slugify } from "@/lib/utils";
 
 const patchSchema = z.object({
@@ -14,6 +15,9 @@ const patchSchema = z.object({
   content: z.string().optional(),
   tags: z.array(z.string()).optional(),
   isPublished: z.boolean().optional(),
+  metaTitle: z.string().optional().nullable(),
+  metaDescription: z.string().optional().nullable(),
+  ogImage: z.string().optional().nullable(),
 });
 
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -54,6 +58,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
       req,
     });
 
+    revalidateStorefrontTags([CACHE_TAGS.blogs], "storefront:");
     return NextResponse.json({ post: updated });
   } catch {
     return NextResponse.json({ error: "Failed to update post" }, { status: 400 });
@@ -81,5 +86,6 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
     req,
   });
 
+  revalidateStorefrontTags([CACHE_TAGS.blogs], "storefront:");
   return NextResponse.json({ ok: true });
 }
